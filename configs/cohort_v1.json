@@ -1,0 +1,12 @@
+{
+  "cohort_version": "v1",
+  "seed": 282,
+  "counts": {
+    "aci_bench": {"train": 67, "validation": 20, "test1": 40, "test2": 40, "test3": 40},
+    "primock57": {"evaluation": 57},
+    "omi_health": {"test_evaluation": 100, "validation_development": 40}
+  },
+  "judge_subset": {"aci_bench": 20, "primock57": 10, "omi_health": 20},
+  "external_api_allowed": false,
+  "notes": "Selection is deterministic over sorted stable source IDs. API eligibility remains false pending documented terms review."
+}

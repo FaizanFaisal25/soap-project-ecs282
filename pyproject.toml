@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "soap-data-pipeline"
+version = "0.1.0"
+description = "Reproducible preprocessing for the ECS 282 SOAP note study"
+requires-python = ">=3.10"
+dependencies = ["pyarrow>=14"]
+
+[project.scripts]
+soap-data = "soap_data.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
