@@ -1,7 +1,14 @@
 data/raw/
 data/interim/
 data/processed/
+data/generated/
+data/runs/
+data/evaluations/
 data/manifests/generated/
 __pycache__/
 .pytest_cache/
+.ruff_cache/
+build/
+dist/
+*.egg-info/
 *.py[cod]

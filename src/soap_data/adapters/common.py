@@ -9,7 +9,9 @@ from ..io import sha256_file
 def files_with_suffix(root: Path, suffixes: tuple[str, ...]) -> list[Path]:
     if not root.exists():
         raise FileNotFoundError(f"Dataset path does not exist: {root}")
-    return sorted(path for path in root.rglob("*") if path.is_file() and path.suffix.casefold() in suffixes)
+    return sorted(
+        path for path in root.rglob("*") if path.is_file() and path.suffix.casefold() in suffixes
+    )
 
 
 def checksum(path: Path, cache: dict[Path, str]) -> str:

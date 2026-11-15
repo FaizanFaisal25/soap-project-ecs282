@@ -2,11 +2,19 @@
   "cohort_version": "v1",
   "seed": 282,
   "counts": {
+    "evaluation_total": 364,
+    "development_total": 40,
     "aci_bench": {"train": 67, "validation": 20, "test1": 40, "test2": 40, "test3": 40},
     "primock57": {"evaluation": 57},
     "omi_health": {"test_evaluation": 100, "validation_development": 40}
   },
   "judge_subset": {"aci_bench": 20, "primock57": 10, "omi_health": 20},
+  "split_policy": {
+    "aci_bench_evaluation_splits": ["train", "validation", "test1", "test2", "test3"],
+    "aci_bench_official_test_splits": ["test1", "test2", "test3"],
+    "development_sources": {"omi_health": ["validation"]},
+    "description": "Per the proposal, all ACI-Bench source splits and all PriMock57 records are reserved for evaluation; only the sampled OMI Health validation records are development data. ACI official test results are additionally reported separately."
+  },
   "external_api_allowed": false,
   "notes": "Selection is deterministic over sorted stable source IDs. API eligibility remains false pending documented terms review."
 }

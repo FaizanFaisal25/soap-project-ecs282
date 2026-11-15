@@ -7,13 +7,22 @@ from .io import stable_hash
 from .normalize import parse_soap_sections, role, text
 
 
-def make_record(*, dataset: str, source_id: str, source_split: str, raw_text: str,
-                reference_note: str, source_file: str, source_checksum: str,
-                turns: list[dict[str, Any]] | None = None, study_partition: str = "evaluation",
-                dataset_version: str | None = None,
-                reporting_groups: list[str] | None = None,
-                dataset_metadata: dict[str, Any] | None = None,
-                warnings: list[str] | None = None) -> dict[str, Any]:
+def make_record(
+    *,
+    dataset: str,
+    source_id: str,
+    source_split: str,
+    raw_text: str,
+    reference_note: str,
+    source_file: str,
+    source_checksum: str,
+    turns: list[dict[str, Any]] | None = None,
+    study_partition: str = "evaluation",
+    dataset_version: str | None = None,
+    reporting_groups: list[str] | None = None,
+    dataset_metadata: dict[str, Any] | None = None,
+    warnings: list[str] | None = None,
+) -> dict[str, Any]:
     raw_text = text(raw_text)
     reference_note = text(reference_note)
     normalized_turns = []
@@ -55,7 +64,9 @@ def make_record(*, dataset: str, source_id: str, source_split: str, raw_text: st
         },
         "provenance": {
             "transformations": ["unicode_nfc", "newline_and_whitespace_normalization"],
-            "content_hash": stable_hash({"conversation": raw_text, "reference_note": reference_note}),
+            "content_hash": stable_hash(
+                {"conversation": raw_text, "reference_note": reference_note}
+            ),
             "warnings": warnings or [],
         },
     }

@@ -9,8 +9,20 @@ description = "Reproducible preprocessing for the ECS 282 SOAP note study"
 requires-python = ">=3.10"
 dependencies = ["pyarrow>=14"]
 
+[project.optional-dependencies]
+dev = ["ruff>=0.11"]
+inference = ["transformers>=5"]
+evaluation = ["bert-score>=0.3.13", "spacy>=3.7", "scispacy>=0.5.4"]
+
 [project.scripts]
 soap-data = "soap_data.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]

@@ -16,7 +16,7 @@ def text(value: Any) -> str:
 
 
 def role(value: str) -> str:
-    folded = re.sub(r"[^a-z]+", " ", value.casefold()).strip()
+    folded = re.sub(r"[^a-z0-9]+", " ", value.casefold()).strip()
     if any(token in folded for token in ("doctor", "physician", "clinician", "provider")):
         return "clinician"
     if any(token in folded for token in ("patient", "client")):
@@ -38,12 +38,16 @@ def parse_soap_sections(note: str) -> tuple[dict[str, str] | None, str]:
     matches = list(pattern.finditer(note))
     if len(matches) < 2:
         return None, "unparsed"
-    inverse = {alias.casefold(): key for key, value in labels.items() for alias in re.findall(r"\w+", value)}
+    inverse = {
+        alias.casefold(): key
+        for key, value in labels.items()
+        for alias in re.findall(r"\w+", value)
+    }
     sections: dict[str, str] = {}
     for i, match in enumerate(matches):
         raw_label = re.sub(r"[^a-z]", "", match.group(1).casefold())
         name = inverse.get(raw_label)
         if name:
             stop = matches[i + 1].start() if i + 1 < len(matches) else len(note)
-            sections[name] = note[match.end():stop].strip()
+            sections[name] = note[match.end() : stop].strip()
     return (sections, "parsed") if sections else (None, "unparsed")

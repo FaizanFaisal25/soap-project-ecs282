@@ -1,0 +1,52 @@
+{
+  "plan_version": 1,
+  "concurrency": 64,
+  "temperature": 0.8,
+  "n_values": [
+    2,
+    4,
+    8
+  ],
+  "seed": 282,
+  "max_tokens": 4096,
+  "max_model_len": 32768,
+  "hf_cache": "/data2/faizanf/hf/hub",
+  "models": [
+    {
+      "name": "gemma_e4b",
+      "model": "google/gemma-4-E4B-it",
+      "gpu_index": 2,
+      "base_url": "http://127.0.0.1:8002/v1",
+      "revision": "4ecc2ba63bcac23ba4a767fc87025b1450f84c9c"
+    },
+    {
+      "name": "gemma_e2b",
+      "model": "google/gemma-4-E2B-it",
+      "gpu_index": 3,
+      "base_url": "http://127.0.0.1:8003/v1",
+      "revision": "4adf15748de9e1a0097b6274cee9c15836c41c37"
+    },
+    {
+      "name": "qwen_4b",
+      "model": "Qwen/Qwen3-4B",
+      "gpu_index": 4,
+      "base_url": "http://127.0.0.1:8004/v1",
+      "revision": "1cfa9a7208912126459214e8b04321603b3df60c"
+    },
+    {
+      "name": "qwen_8b",
+      "model": "Qwen/Qwen3-8B",
+      "gpu_index": 5,
+      "base_url": "http://127.0.0.1:8005/v1",
+      "revision": "b968826d9c46dd6066d109eabc6255188de91218"
+    }
+  ],
+  "auxiliary": {
+    "model": "gpt-6-luna",
+    "base_url": null,
+    "api_key_env": "AUX_API_KEY",
+    "allow_external": false,
+    "input_usd_per_million": null,
+    "output_usd_per_million": null
+  }
+}

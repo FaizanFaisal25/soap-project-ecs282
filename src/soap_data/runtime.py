@@ -1,0 +1,33 @@
+"""Shared validation for runtime measurements and provider token usage."""
+
+from __future__ import annotations
+
+import math
+from typing import Any
+
+
+def validate_number(
+    value: Any, name: str, *, minimum: float = 0, maximum: float | None = None
+) -> None:
+    if (
+        type(value) not in {int, float}
+        or not math.isfinite(value)
+        or value < minimum
+        or (maximum is not None and value > maximum)
+    ):
+        bounds = f"at least {minimum}" if maximum is None else f"between {minimum} and {maximum}"
+        raise ValueError(f"{name} must be a finite number {bounds}")
+
+
+def token_usage(raw: Any) -> dict[str, int]:
+    if raw is None:
+        raw = {}
+    if not isinstance(raw, dict):
+        raise ValueError("Token usage must be an object")
+    usage = {
+        "input_tokens": raw.get("prompt_tokens", raw.get("input_tokens", 0)),
+        "output_tokens": raw.get("completion_tokens", raw.get("output_tokens", 0)),
+    }
+    if any(type(value) is not int or value < 0 for value in usage.values()):
+        raise ValueError("Token usage must contain non-negative integer counts")
+    return usage

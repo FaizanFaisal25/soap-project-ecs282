@@ -2,8 +2,10 @@ from __future__ import annotations
 
 import hashlib
 import json
+import tempfile
+from contextlib import contextmanager
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any, Iterable, Iterator, TextIO
 
 
 def sha256_file(path: Path) -> str:
@@ -15,25 +17,56 @@ def sha256_file(path: Path) -> str:
 
 
 def stable_hash(value: Any) -> str:
-    packed = json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    packed = json.dumps(
+        value, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False
+    )
     return hashlib.sha256(packed.encode("utf-8")).hexdigest()
 
 
 def read_json(path: Path) -> Any:
     with path.open(encoding="utf-8-sig") as stream:
-        return json.load(stream)
+        return json.load(stream, parse_constant=_reject_constant)
+
+
+def _reject_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON number: {value}")
+
+
+@contextmanager
+def _atomic_writer(path: Path) -> Iterator[TextIO]:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            encoding="utf-8",
+            newline="\n",
+            dir=path.parent,
+            prefix=f".{path.name}.",
+            suffix=".tmp",
+            delete=False,
+        ) as stream:
+            temporary = Path(stream.name)
+            yield stream
+        temporary.replace(path)
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
 
 
 def write_json(path: Path, value: Any) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(value, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    with _atomic_writer(path) as stream:
+        stream.write(
+            json.dumps(value, ensure_ascii=False, indent=2, sort_keys=True, allow_nan=False) + "\n"
+        )
 
 
 def write_jsonl(path: Path, records: Iterable[dict[str, Any]]) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w", encoding="utf-8", newline="\n") as stream:
+    with _atomic_writer(path) as stream:
         for record in records:
-            stream.write(json.dumps(record, ensure_ascii=False, sort_keys=True) + "\n")
+            stream.write(
+                json.dumps(record, ensure_ascii=False, sort_keys=True, allow_nan=False) + "\n"
+            )
 
 
 def read_jsonl(path: Path) -> list[dict[str, Any]]:
@@ -42,7 +75,10 @@ def read_jsonl(path: Path) -> list[dict[str, Any]]:
         for line_number, line in enumerate(stream, 1):
             if line.strip():
                 try:
-                    records.append(json.loads(line))
-                except json.JSONDecodeError as exc:
+                    record = json.loads(line, parse_constant=_reject_constant)
+                    if not isinstance(record, dict):
+                        raise ValueError("Each JSONL record must be an object")
+                    records.append(record)
+                except ValueError as exc:
                     raise ValueError(f"Invalid JSONL at {path}:{line_number}: {exc}") from exc
     return records
