@@ -158,6 +158,42 @@ class RequestTelemetryTests(unittest.TestCase):
             self.assertAlmostEqual(progress["eta_seconds"], 60)
             self.assertEqual(tracker.read(now)["done"], 8)
 
+    def test_resume_eta_excludes_cached_work_and_previous_run_time(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "requests.jsonl"
+            now = datetime.now(timezone.utc)
+            launch = now - timedelta(seconds=90)
+            old = (now - timedelta(days=5)).isoformat()
+            fresh = (now - timedelta(seconds=60)).isoformat()
+            rows = [{"event": "http_attempt_started", "attempt_id": "old", "logged_at_utc": old}]
+            rows += [
+                {"event": "operation_completed", "operation_id": str(i), "logged_at_utc": old}
+                for i in range(100)
+            ]
+            rows.append(
+                {"event": "http_attempt_abandoned", "attempt_id": "old", "logged_at_utc": old}
+            )
+            write_jsonl(path, rows)
+            tracker = JournalProgress(path, 116, rate_since=launch)
+            initial = tracker.read(now)
+            self.assertEqual(initial["cached_at_launch"], 100)
+            self.assertEqual(initial["in_flight"], 0)
+            self.assertIsNone(initial["eta_seconds"])
+            # A new checkpoint for an old operation must not inflate throughput.
+            rows += [{"event": "http_attempt_started", "attempt_id": "new", "logged_at_utc": fresh}]
+            rows += [
+                {"event": "operation_completed", "operation_id": str(i), "logged_at_utc": fresh}
+                for i in [0, *range(100, 108)]
+                for _ in range(2)
+            ]
+            write_jsonl(path, rows)
+            progress = tracker.read(now)
+            self.assertEqual(progress["done"], 108)
+            self.assertEqual(progress["cached_at_launch"], 100)
+            self.assertEqual(progress["completed_this_launch"], 8)
+            self.assertAlmostEqual(progress["requests_per_minute"], 8)
+            self.assertAlmostEqual(progress["eta_seconds"], 60)
+
     def test_retry_attempts_and_unknown_billed_usage_are_logged(self):
         with tempfile.TemporaryDirectory() as temp:
             log = RequestLog(Path(temp) / "requests.jsonl", {})
@@ -190,6 +226,45 @@ class RequestTelemetryTests(unittest.TestCase):
         ):
             with self.assertRaisesRegex(RuntimeError, "completion marker"):
                 request_chat("http://fake/v1/chat/completions", payload={}, timeout=1, retries=0)
+
+    def test_http200_provider_error_is_retried_and_partial_billed_usage_retained(self):
+        bad = FakeResponse(
+            json.dumps(
+                {
+                    "choices": [
+                        {
+                            "message": {"content": "{partial"},
+                            "finish_reason": "error",
+                            "error": {"code": 502, "message": "Network connection lost."},
+                        }
+                    ],
+                    "usage": {"prompt_tokens": 20, "completion_tokens": 2},
+                }
+            ).encode()
+        )
+        bad.headers["Content-Type"] = "application/json"
+        with tempfile.TemporaryDirectory() as temp:
+            log = RequestLog(Path(temp) / "requests.jsonl", {})
+            with (
+                patch(
+                    "soap_data.telemetry.urllib.request.urlopen",
+                    side_effect=[bad, stream_response()],
+                ),
+                patch("soap_data.telemetry.time.sleep"),
+            ):
+                response = request_chat(
+                    "http://fake/v1/chat/completions",
+                    payload={},
+                    timeout=1,
+                    retries=1,
+                    context={"log": log},
+                )
+            self.assertEqual(response["_telemetry"]["retry_count"], 1)
+            attempts = [r for r in read_jsonl(log.path) if r["event"] == "http_attempt_finished"]
+            self.assertEqual([r["status"] for r in attempts], ["error", "success"])
+            self.assertIn("code=502", attempts[0]["error"])
+            self.assertEqual(log.summary()["known_physical_token_usage"]["output_tokens"], 6)
+            log.close()
 
     def test_corrupted_checkpoint_is_not_reused(self):
         with tempfile.TemporaryDirectory() as temp:

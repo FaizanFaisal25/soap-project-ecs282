@@ -3,8 +3,12 @@ data/interim/
 data/processed/
 data/generated/
 data/runs/
+data/archive/
 data/evaluations/
 data/manifests/generated/
+# Local, date-stamped audit notes and other intermediate Markdown.
+docs/intermediate/
+docs/*_????-??-??.md
 __pycache__/
 .pytest_cache/
 .ruff_cache/
@@ -12,3 +16,4 @@ build/
 dist/
 *.egg-info/
 *.py[cod]
+.env

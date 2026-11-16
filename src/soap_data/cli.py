@@ -19,6 +19,7 @@ from .generation import (
 from .inference_plan import execute_inference, prepare_inference, restart_inference_servers
 from .inference_progress import display_progress, launch_inference
 from .judging import run_local_judging
+from .providers import load_api_keys
 from .rq1 import RQ1_NOTE_BUDGETS, freeze_rq1_budgets, run_rq1
 
 
@@ -84,6 +85,7 @@ def main() -> None:
     judge.add_argument("--evidence", type=Path)
     judge.add_argument("--base-url", default=DEFAULT_BASE_URL)
     judge.add_argument("--model")
+    judge.add_argument("--profile", choices=("llama", "deepseek"))
     judge.add_argument("--extractor-model")
     judge.add_argument("--cohort-config", type=Path)
     judge.add_argument("--allow-external", action="store_true")
@@ -92,6 +94,10 @@ def main() -> None:
     judge.add_argument("--api-output-usd-per-million", type=float, default=0.0)
     judge.add_argument("--concurrency", type=int, default=8)
     judge.add_argument("--repeats", type=int, default=1)
+    judge.add_argument("--repeat-subset", type=Path)
+    judge.add_argument("--max-tokens", type=int, default=4096)
+    judge.add_argument("--checkpoint-dir", type=Path)
+    judge.add_argument("--resume", action="store_true")
     judge.add_argument("--timeout", type=float, default=300)
     judge.add_argument("--prepare-only", action="store_true")
     score = subparsers.add_parser(
@@ -171,6 +177,27 @@ def main() -> None:
     status.add_argument("--run-dir", type=Path, required=True)
     args = parser.parse_args()
     project_root = getattr(args, "project_root", Path.cwd()).resolve()
+    if args.command in {"judge", "judge-local"}:
+        load_api_keys(project_root / ".env")
+        if args.profile:
+            profile = json.loads((project_root / "configs/judge_profiles.json").read_text())[
+                "profiles"
+            ][args.profile]
+            if args.model not in {None, profile["model"]} or args.base_url not in {
+                DEFAULT_BASE_URL,
+                profile["base_url"],
+            }:
+                raise ValueError(
+                    "Explicit model/base URL conflicts with the selected judge profile"
+                )
+            args.model = profile["model"]
+            args.base_url = profile["base_url"]
+            if args.api_key_env == "AUX_API_KEY":
+                args.api_key_env = profile["api_key_env"]
+            if args.api_input_usd_per_million == 0:
+                args.api_input_usd_per_million = profile["input_usd_per_million"]
+            if args.api_output_usd_per_million == 0:
+                args.api_output_usd_per_million = profile["output_usd_per_million"]
     if args.command == "inference-status":
         print(display_progress(args.run_dir))
         return
@@ -276,6 +303,10 @@ def main() -> None:
             concurrency=args.concurrency,
             repeats=args.repeats,
             timeout=args.timeout,
+            repeat_subset_path=args.repeat_subset,
+            max_tokens=args.max_tokens,
+            checkpoint_dir=args.checkpoint_dir,
+            resume=args.resume,
         )
         print(json.dumps(result, indent=2))
         return

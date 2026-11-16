@@ -36,7 +36,16 @@ from .generation import (
     _validate_local_url,
 )
 from .io import read_json, read_jsonl, sha256_file, stable_hash, write_json, write_jsonl
-from .runtime import token_usage, validate_number
+from .prompt_context import CLINICAL_TASK_CONTEXT
+from .providers import hosted_options, is_openrouter, validate_reasoning_off
+from .refinement import (
+    REVISION_INSTRUCTIONS,
+    feedback_messages,
+    feedback_schema,
+    revision_messages,
+    validate_feedback_references,
+)
+from .runtime import completion_limit_field, token_usage, validate_number
 from .telemetry import (
     RequestLog,
     current_context,
@@ -59,22 +68,54 @@ def _is_proposal_auxiliary_model(model: str) -> bool:
     return "gpt6luna" in normalized
 
 
-FEEDBACK_PROMPT = """Review a draft clinical SOAP note against the doctor-patient conversation.
-Return a concise correction list, not a rewritten note. Evaluate claims in SOAP section order and
-check for important omitted facts. Preserve medication names, doses, negation, speaker attribution,
-uncertainty, and planned versus completed actions. Do not make independent medical judgments.
-Every correction must cite a short exact source span and a speaker turn label or turn number when
-available. Return only JSON: {"feedback":[{"issue_id":"I1","section":"S|O|A|P|other",
-"issue":"...","evidence":"...","source_turn":"...","action":"add|remove|correct|clarify"}]}
-Use an empty feedback array if no correction is warranted."""
+FEEDBACK_PROMPT = (
+    "Review a draft clinical SOAP note against the doctor-patient conversation.\n"
+    + CLINICAL_TASK_CONTEXT
+    + """
+Your task is to return actionable corrections, not to rewrite or score the note.
+The user message is JSON with source_spans. Each entry has text, source, and source_turn.
+C IDs are ordered contiguous conversation spans; D IDs are ordered contiguous draft-note spans.
+Several spans can belong to the same turn. Read them together in their supplied order.
+The conversation is the factual source. The draft is the proposed summary and may be wrong.
+Review the entire draft for unsupported/contradicted claims, then scan conversation facts for
+important omissions. Organize corrections as S, O, A, P, or other, using the definitions above.
+Use action add for a missing fact; correct for an incorrect fact; clarify for lost attribution,
+uncertainty or timing; remove for an unsupported claim. Do not prescribe independent treatment.
+For add/correct/clarify, cite ONE supplied C ID supporting the correction. For removal of an
+unsupported draft claim, cite its D ID and explain the unsupported assertion. A draft reference
+locates a claim to remove; it does not prove it true. No reference note is supplied or needed.
+Write each issue as a concrete edit, including the required source-supported replacement/detail.
+Preserve ambiguity actually present in the source. Avoid stylistic and speculative corrections.
+Copy only evidence IDs, not quotations: code will retrieve the original span and turn label.
+Never invent IDs or combine several IDs into a single evidence_id. Use sequential issue IDs.
+Return JSON with exactly this shape, using one actual section and action value per item:
+{"feedback":[{"issue_id":"I1","section":"S|O|A|P|other","issue":"actionable edit",
+"evidence_id":"C1","action":"add|remove|correct|clarify"}]}.
+Use {"feedback":[]} if no evidence-supported correction is warranted."""
+)
 
-RERANK_PROMPT = """Select the best draft for faithful and complete clinical documentation.
-Judge only whether note claims are supported by the conversation, important conversation facts are
-covered, SOAP organization is clear, and the requested dataset-specific note format is followed.
-Preserve medication/dose, negation, attribution, uncertainty, and planned versus completed
-distinctions.
-Do not reward unsupported detail or assess medical correctness. Return JSON only:
-{"selected_candidate_id":"candidate-0"}. The ID must exactly match one supplied candidate."""
+RERANK_PROMPT = (
+    "Select the best draft for faithful and complete clinical documentation.\n"
+    + CLINICAL_TASK_CONTEXT
+    + """
+You receive three labelled parts: note-format instructions, the complete conversation, and a JSON
+array of candidate notes. Each candidate has candidate_id and note. The IDs are arbitrary labels,
+not quality rankings. All candidates summarize the same conversation; no prior selections or
+reference note are supplied or needed. Assess each candidate independently against
+that conversation.
+Prioritize supported claims and preservation of medication details, negation, attribution,
+uncertainty, and planned/completed actions. Penalize contradictions, unsupported additions, and
+omissions of important symptoms, medications, results, assessments, and agreed plans.
+Among similarly
+faithful and complete candidates, prefer the requested note format and concise organization.
+Longer text, fluent language, and agreement with other candidates do not establish factual support.
+The format instructions may contain a fictional example; it is a style guide only, never evidence
+about this patient. Do not rewrite notes, combine candidates, or return ratings or explanations.
+Select exactly one supplied candidate_id, even if all candidates have flaws. If they are equally
+good, select the earliest candidate in the supplied array as a deterministic tie-break.
+Return only JSON: {"selected_candidate_id":"candidate-0"}, replacing candidate-0 with the exact
+selected ID. Candidate order, model identity, and knowledge of an experiment confer no advantage."""
+)
 
 
 def _is_local_url(base_url: str) -> bool:
@@ -136,6 +177,7 @@ def _call_chat(
     api_key_env: str,
     local: bool,
     json_mode: bool = False,
+    response_schema: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     context = current_context()
     log = context.get("log")
@@ -145,7 +187,9 @@ def _call_chat(
         "model": model,
         "messages": messages,
         "temperature": temperature,
-        "max_tokens": max_tokens,
+        (
+            "max_tokens" if is_openrouter(base_url) else completion_limit_field(model, local=local)
+        ): max_tokens,
         "stream": False,
     }
     if seed is not None:
@@ -153,8 +197,13 @@ def _call_chat(
     if local:
         payload["chat_template_kwargs"] = {"enable_thinking": False}
     else:
-        payload["reasoning_effort"] = "none"
-    if json_mode:
+        payload.update(hosted_options(base_url, model))
+    if response_schema is not None:
+        payload["response_format"] = {
+            "type": "json_schema",
+            "json_schema": {"name": "soap_feedback_v2", "strict": True, "schema": response_schema},
+        }
+    elif json_mode:
         payload["response_format"] = {"type": "json_object"}
     if local:
         payload.update(
@@ -177,6 +226,7 @@ def _call_chat(
         api_key_env=api_key_env,
         context={**current_context(), "local": local},
     )
+    validate_reasoning_off(response, base_url)
     text, finish_reason, usage = _message_text(response)
     return {
         "text": text,
@@ -500,7 +550,12 @@ def _feedback_items(
     conversation: str | None = None,
     *,
     require_exact_evidence: bool = False,
+    draft: str | None = None,
 ) -> list[dict[str, Any]]:
+    if draft is not None:
+        if conversation is None:
+            raise ValueError("Indexed feedback requires the conversation")
+        return validate_feedback_references(data, conversation, draft)
     items = data.get("feedback")
     if isinstance(items, dict):
         items = [items]
@@ -751,6 +806,7 @@ def run_rq1(
             "rq1_runner_version": RQ1_RUNNER_VERSION,
             "auxiliary_prompt_sha256": {
                 "feedback": stable_hash(FEEDBACK_PROMPT),
+                "revision": stable_hash(REVISION_INSTRUCTIONS),
                 "rerank": stable_hash(RERANK_PROMPT),
             },
             "model": model,
@@ -832,6 +888,7 @@ def run_rq1(
                     "model": auxiliary_model,
                     "base_url": auxiliary_base_url,
                     "feedback_prompt_sha256": stable_hash(FEEDBACK_PROMPT),
+                    "revision_instructions_sha256": stable_hash(REVISION_INSTRUCTIONS),
                     "rerank_prompt_sha256": stable_hash(RERANK_PROMPT),
                     "input_usd_per_million": auxiliary_input_usd_per_million,
                     "output_usd_per_million": auxiliary_output_usd_per_million,
@@ -923,16 +980,9 @@ def run_rq1(
                 call = _call_chat(
                     base_url=auxiliary_base_url,
                     model=auxiliary_model,
-                    messages=[
-                        {"role": "system", "content": FEEDBACK_PROMPT},
-                        {
-                            "role": "user",
-                            "content": "Conversation:\n"
-                            + info["conversation"]
-                            + "\n\nDraft note:\n"
-                            + draft["text"],
-                        },
-                    ],
+                    messages=feedback_messages(
+                        FEEDBACK_PROMPT, info["conversation"], draft["text"]
+                    ),
                     temperature=0.0,
                     max_tokens=2048,
                     seed=None,
@@ -940,6 +990,9 @@ def run_rq1(
                     api_key_env=auxiliary_key_env,
                     local=auxiliary_is_local,
                     json_mode=True,
+                    response_schema=feedback_schema(info["conversation"], draft["text"])
+                    if not auxiliary_is_local
+                    else None,
                 )
                 call["latency_seconds"] = call.get("latency_seconds") or round(
                     time.monotonic() - start, 3
@@ -952,6 +1005,7 @@ def run_rq1(
                     _parse_json_object(call["text"]),
                     info["conversation"],
                     require_exact_evidence=not auxiliary_is_local,
+                    draft=draft["text"],
                 )
                 return call
 
@@ -974,24 +1028,12 @@ def run_rq1(
                 result = _call_chat(
                     base_url=base_url,
                     model=model,
-                    messages=[
-                        {
-                            "role": "system",
-                            "content": info["system_prompt"]
-                            + "\nRevise the supplied draft once using the feedback. Correct only "
-                            "supported issues, preserve supported draft facts, and return only "
-                            "the final note.",
-                        },
-                        {
-                            "role": "user",
-                            "content": "Conversation:\n"
-                            + info["conversation"]
-                            + "\n\nFirst draft:\n"
-                            + draft["text"]
-                            + "\n\nFeedback:\n"
-                            + json.dumps(feedback["feedback"], ensure_ascii=False),
-                        },
-                    ],
+                    messages=revision_messages(
+                        info["system_prompt"],
+                        info["conversation"],
+                        draft["text"],
+                        feedback["feedback"],
+                    ),
                     temperature=temperature,
                     max_tokens=max_tokens,
                     seed=_stable_seed(seed, example_id, "revision"),
@@ -1254,6 +1296,7 @@ def run_rq1(
             "prompt_version": PROMPT_VERSION,
             "auxiliary_prompt_sha256": {
                 "feedback": stable_hash(FEEDBACK_PROMPT),
+                "revision": stable_hash(REVISION_INSTRUCTIONS),
                 "rerank": stable_hash(RERANK_PROMPT),
             },
             "prompt_sha256_by_id": {

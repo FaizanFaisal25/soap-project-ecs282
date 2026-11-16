@@ -6,6 +6,12 @@ import math
 from typing import Any
 
 
+def completion_limit_field(model: str, *, local: bool) -> str:
+    """GPT-6 Luna's Chat Completions API uses max_completion_tokens."""
+    normalized = "".join(c for c in model.casefold() if c.isalnum())
+    return "max_completion_tokens" if not local and "gpt6luna" in normalized else "max_tokens"
+
+
 def validate_number(
     value: Any, name: str, *, minimum: float = 0, maximum: float | None = None
 ) -> None:

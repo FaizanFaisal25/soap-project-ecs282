@@ -21,6 +21,7 @@ from typing import Any
 
 from .generation import PROMPT_TEMPLATES, PROMPT_VERSION, _select_prompt
 from .io import read_json, read_jsonl, sha256_file, stable_hash, write_json
+from .refinement import REVISION_INSTRUCTIONS
 from .rq1 import (
     FEEDBACK_PROMPT,
     RERANK_PROMPT,
@@ -31,6 +32,35 @@ from .rq1 import (
     run_rq1,
 )
 from .telemetry import configure_endpoint_limit, tokenizer_guard, utc_now
+
+
+def validate_auxiliary_readiness(root: Path, plan: dict[str, Any]) -> None:
+    """Gate on workflow validity; model-quality findings are study outcomes."""
+    relative = plan["auxiliary"].get("readiness_report")
+    if not relative or not (root / relative).is_file():
+        raise ValueError(
+            "A passing live auxiliary readiness report is required before the full run"
+        )
+    report = read_json(root / relative)
+    expected = {
+        "feedback": stable_hash(FEEDBACK_PROMPT),
+        "revision": stable_hash(REVISION_INSTRUCTIONS),
+        "reranking": stable_hash(RERANK_PROMPT),
+    }
+    if report.get("workflow_checks_passed") is not True:
+        raise ValueError(
+            "Live auxiliary parsing/transport checks have not passed; full run blocked"
+        )
+    if report.get("prompt_sha256") != expected:
+        raise ValueError("Readiness audit prompts differ from the current prompts")
+    if report.get("refinement_contract_sha256") != sha256_file(
+        Path(__file__).with_name("refinement.py")
+    ):
+        raise ValueError("Readiness audit feedback contract differs from the current code")
+    if report.get("model") != plan["auxiliary"]["model"] or report.get("base_url") != plan[
+        "auxiliary"
+    ].get("base_url"):
+        raise ValueError("Readiness audit model/endpoint differs from the full run")
 
 
 def generation_metadata_hash(rows: list[dict[str, Any]]) -> str:
@@ -269,6 +299,10 @@ def prepare_inference(*, project_root: Path, plan_path: Path, output_root: Path)
         auxiliary_blockers.append("Verified provider input/output prices are not configured")
     if not os.environ.get(auxiliary["api_key_env"]):
         auxiliary_blockers.append("Hosted auxiliary API key is not set")
+    try:
+        validate_auxiliary_readiness(root, plan)
+    except ValueError as exc:
+        auxiliary_blockers.append(str(exc))
     if read_json(root / "configs/cohort_v1.json").get("external_api_allowed") is not True or any(
         r["study"].get("external_api_allowed") is not True for r in selected
     ):
@@ -520,6 +554,7 @@ def execute_inference(*, prepared_path: Path, phase: str, resume: bool = False) 
         configure_endpoint_limit(model["base_url"], plan["concurrency"])
     if phase == "complete":
         auxiliary = plan["auxiliary"]
+        validate_auxiliary_readiness(root, plan)
         if not auxiliary.get("base_url") or not auxiliary.get("model"):
             raise ValueError("Configure hosted GPT-6 Luna before the completion phase")
         if (

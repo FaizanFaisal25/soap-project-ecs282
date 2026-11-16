@@ -8,7 +8,10 @@ from __future__ import annotations
 
 import concurrent.futures
 import json
+import math
 import os
+import time
+from contextlib import closing, nullcontext
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
@@ -22,50 +25,96 @@ from .generation import (
     _validate_local_url,
 )
 from .io import read_json, read_jsonl, sha256_file, stable_hash, write_json, write_jsonl
-from .runtime import token_usage, validate_number
+from .prompt_context import CLINICAL_TASK_CONTEXT
+from .providers import hosted_options, is_openrouter, validate_reasoning_off
+from .runtime import completion_limit_field, token_usage, validate_number
+from .telemetry import RequestLog, current_context, request_chat, request_context, utc_now
 
-EXTRACTOR_VERSION = "shared-conversation-facts-v1"
-CLAIM_EXTRACTOR_VERSION = "note-claims-v1"
-RUBRIC_VERSION = "doclens-adapted-shared-v1"
+EXTRACTOR_VERSION = "shared-conversation-facts-v2"
+CLAIM_EXTRACTOR_VERSION = "note-claims-v2"
+RUBRIC_VERSION = "doclens-adapted-shared-v2"
 EVIDENCE_VERSION = 2
 
-FACT_EXTRACTION_PROMPT = """Extract the clinically important facts explicitly stated in this
-conversation.
-This is evidence preparation, not medical advice. Do not add inferences or facts from outside the
-conversation. Include symptoms, medication and dose, relevant history, results/measurements,
-clinician assessment, and agreed plans. Preserve negation, uncertainty, speaker attribution, and
-whether an action is planned or completed. Return only valid JSON with this schema:
-{"facts":[{"fact_id":"F1","category":"symptom|medication|history|result|assessment|plan|other",
-"fact":"...","speaker":"doctor|patient|other|unclear","polarity":"present|negated|uncertain",
-"action_status":"planned|completed|not_applicable|unclear","evidence":"short exact source span"}]}
-Use sequential IDs and an empty array only if no facts can be extracted."""
+FACT_EXTRACTION_PROMPT = (
+    "Extract the clinically important facts explicitly stated in this conversation.\n"
+    + CLINICAL_TASK_CONTEXT
+    + """
+The user message supplies only a conversation with speaker turns. No candidate note or reference
+note is supplied or needed. Build a candidate-independent checklist of facts important to a clinical
+summary: symptoms, medication names/doses, relevant history, examinations/results, the clinician's
+assessment, and agreed plans. Omit greetings, identity checks and unrelated small talk.
+Make each fact a single assessable assertion. Keep corrected doses, speaker attribution, negation,
+uncertainty, and action timing explicit. When a speaker corrects an earlier statement, preserve the
+correction rather than presenting the superseded value as the current plan. Do not diagnose or
+add facts from medical knowledge. Do not collapse a patient denial and a contrary examination.
+Use sequential fact_id values F1, F2, ... . category describes the fact type; speaker is who states
+it. polarity is present, negated, or uncertain. action_status is planned, completed,
+not_applicable (a state/history rather than an action), or unclear. evidence is one short exact
+contiguous substring of the conversation, without extra quotation marks or ellipses.
+Return JSON: {"facts":[{"fact_id":"F1",
+"category":"symptom|medication|history|result|assessment|plan|other","fact":"atomic fact",
+"speaker":"doctor|patient|other|unclear","polarity":"present|negated|uncertain",
+"action_status":"planned|completed|not_applicable|unclear","evidence":"exact source span"}]}.
+Use {"facts":[]} only if there are no clinically assessable facts."""
+)
 
-CLAIM_EXTRACTION_PROMPT = """Extract atomic, clinically meaningful claims made by this candidate
-note. Do not decide whether they are true. Keep medication, dose, negation, attribution, and planned
-versus
-completed actions distinct. Return only valid JSON with this schema:
-{"claims":[{"claim_id":"C1","section":"...","claim":"..."}]}
-Use sequential IDs and an empty array only if the note has no assessable claims."""
+CLAIM_EXTRACTION_PROMPT = (
+    "Extract atomic, clinically meaningful claims made by this candidate note.\n"
+    + CLINICAL_TASK_CONTEXT
+    + """
+The user message supplies only a candidate clinical note. You do not receive a conversation or
+reference note: do not determine support or correctness and do not invent either source.
+A claim is one factual assertion in the note, such as a symptom and its polarity, a medication
+and dose, a test result, a diagnosis, or a planned action. Split independent assertions
+into separate
+claims while preserving dose/unit, negation, uncertainty, speaker attribution, and planned versus
+completed status. Include unsupported-looking assertions too; later evaluation will assess them.
+Do not convert a heading or 'Not documented' placeholder into an assertion of a normal finding.
+Do not infer facts from absent sections or repair the note. Extract the whole note regardless of
+headings, inline labels, paragraph spacing, or shorthand. section records its actual section label
+when available, otherwise use other. claim is an atomic statement preserving the note's meaning.
+Return JSON: {"claims":[{"claim_id":"C1","section":"actual heading or other",
+"claim":"atomic assertion"}]}, with sequential claim_id values C1, C2, ... .
+Use {"claims":[]} only if the note has no assessable claims."""
+)
 
-SHARED_RUBRIC = """Evaluate only evidence support and conversation-fact coverage, not medical
-correctness. For each claim, compare it with the conversation and the shared extracted fact list.
-Label exactly one: supported, contradicted, absent, unclear, or unassessable. A claim is
-contradicted when the conversation
-states the opposite; absent when the conversation provides no support; unclear when attribution or
-meaning cannot be resolved; unassessable only when the claim itself cannot be evaluated. Preserve
-dose,
-negation, speaker attribution, and planned-versus-completed distinctions.
-For each extracted conversation fact, label exactly one: fully_included, partly_included, missing,
-unclear, or unassessable. Only fully_included counts as complete. Mark a fact unassessable only if
-the
-source conversation itself is unclear. Do not penalize the note for not including unrelated
-conversation.
-Return JSON only, with IDs preserved exactly and this schema:
+SHARED_RUBRIC = (
+    "Evaluate only evidence support and conversation-fact coverage, not medical correctness.\n"
+    + CLINICAL_TASK_CONTEXT
+    + """
+The user message is JSON with four fields:
+conversation: the complete doctor-patient transcript, the authority for evidence support;
+candidate_note: the complete note being evaluated;
+conversation_facts: an independently prepared checklist, each item identified by fact_id;
+candidate_claims: atomic note assertions, each item identified by claim_id.
+All required material is in this message. No reference note, model/method identity, previous
+judgment, or knowledge of an experiment is supplied or required. Fact/claim lists are extraction
+aids, not infallible ground truth. Resolve discrepancies using the complete transcript and note.
+Do not add new IDs, omit supplied IDs, repair content, or judge whether feedback was followed.
+For EACH supplied claim return exactly one label:
+supported: the transcript supports the assertion, including its qualifying details;
+contradicted: the transcript states an incompatible fact, dose, polarity, attribution, or timing;
+absent: an understandable assertion has no support in the transcript and is not explicitly opposed;
+unclear: source ambiguity prevents deciding support, for example unresolved speaker attribution;
+unassessable: the claim itself cannot be interpreted sufficiently to assess it.
+A proposed test is not a completed test; a patient denial is not an objective normal examination.
+Equivalent paraphrases can be supported. Fluency and agreement with clinical norms are not evidence.
+For EACH supplied conversation fact return exactly one label:
+fully_included: the note conveys the fact with its important qualifiers, wherever it appears;
+partly_included: the core fact is conveyed but some important detail/qualifier is omitted;
+missing: the note does not convey that fact; an incompatible assertion does not count as inclusion;
+unclear: ambiguity prevents judging inclusion;
+unassessable: the source fact itself cannot be assessed because the conversation is unclear.
+Do not treat correct paraphrases, alternative headings, shorthand or whitespace as missing content.
+Do not require a fact to appear under a particular heading. Do not reward unsupported added detail.
+Only fully_included counts as complete. Contradicted/absent claims contribute to unsupported-claim
+rate; unclear/unassessable cases are reported separately. Return labels rather than numeric scores.
+Return JSON only, in supplied order with exact IDs:
 {"claim_labels":[{"claim_id":"C1","label":"supported|contradicted|absent|unclear|unassessable"}],
-"fact_labels":[{"fact_id":"F1","label":"fully_included|partly_included|missing|unclear|unassessable"}]}
-Include one label for every supplied claim and fact, in the supplied order. Do not include a summary
-or
-explanation outside the JSON object."""
+"fact_labels":[{"fact_id":"F1","label":"fully_included|partly_included|missing|unclear|unassessable"}]}.
+Choose one literal label per item. Return an empty array for an empty supplied list.
+No explanation."""
+)
 
 
 def _json_object(text: str) -> dict[str, Any]:
@@ -87,6 +136,18 @@ def _token_cost(usage: dict[str, int], input_rate: float, output_rate: float) ->
         usage.get("input_tokens", 0) * input_rate / 1_000_000
         + usage.get("output_tokens", 0) * output_rate / 1_000_000
     )
+
+
+def _judge_cost(usage, metadata, input_rate, output_rate):
+    reported = (metadata.get("usage_raw") or {}).get("cost")
+    if isinstance(reported, (int, float)) and not isinstance(reported, bool):
+        if not math.isfinite(reported) or reported < 0:
+            raise ValueError("Provider reported an invalid billed cost")
+        return round(reported, 9), "provider_reported"
+    provider_options = (metadata.get("request_options") or {}).get("provider") or {}
+    if len(provider_options.get("only", [])) > 1:
+        raise ValueError("Multi-provider judging requires reported usage.cost")
+    return round(_token_cost(usage, input_rate, output_rate), 9), "configured_token_rates"
 
 
 def _sum_usage(records: dict[str, dict[str, Any]]) -> dict[str, int]:
@@ -112,25 +173,51 @@ def _chat(
     max_tokens: int,
     local: bool,
     api_key_env: str,
+    response_metadata: dict[str, Any] | None = None,
+    response_schema: dict[str, Any] | None = None,
 ) -> tuple[str, dict[str, int]]:
     payload = {
         "model": model,
         "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
         "temperature": 0,
-        "max_tokens": max_tokens,
+        (
+            "max_tokens" if is_openrouter(base_url) else completion_limit_field(model, local=local)
+        ): max_tokens,
         "response_format": {"type": "json_object"},
         "stream": False,
     }
     if local:
         payload["chat_template_kwargs"] = {"enable_thinking": False}
     else:
-        payload["reasoning_effort"] = "none"
-    response = _request_json(
+        payload.update(hosted_options(base_url, model))
+    if response_schema is not None:
+        payload["response_format"] = {
+            "type": "json_schema",
+            "json_schema": {"name": "clinical_labels", "strict": True, "schema": response_schema},
+        }
+    started = time.monotonic()
+    transport = request_chat if current_context().get("log") else _request_json
+    response = transport(
         f"{base_url}/chat/completions",
         payload=payload,
         timeout=timeout,
         api_key_env=api_key_env,
+        retries=2,
     )
+    if response_metadata is not None:
+        response_metadata.update(
+            {
+                "response_id": response.get("id"),
+                "provider": response.get("provider"),
+                "returned_model": response.get("model"),
+                "usage_raw": response.get("usage"),
+                "latency_seconds": time.monotonic() - started,
+                "request_options": hosted_options(base_url, model) if not local else {},
+                "finish_reason": (response.get("choices") or [{}])[0].get("finish_reason"),
+                "telemetry": response.get("_telemetry"),
+            }
+        )
+    validate_reasoning_off(response, base_url)
     usage = token_usage(response.get("usage"))
     return _message_text(response)[0], usage
 
@@ -143,16 +230,19 @@ def _extract_facts(
     timeout: float,
     local: bool,
     api_key_env: str,
+    max_tokens: int = 4096,
 ) -> dict[str, Any]:
+    response_metadata = {}
     response_text, usage = _chat(
         base_url=base_url,
         model=model,
         system=FACT_EXTRACTION_PROMPT,
         user="Conversation:\n" + conversation,
         timeout=timeout,
-        max_tokens=4096,
+        max_tokens=max_tokens,
         local=local,
         api_key_env=api_key_env,
+        response_metadata=response_metadata,
     )
     if not local and not any(usage.values()):
         raise ValueError("Hosted fact extractor response omitted token usage")
@@ -170,7 +260,7 @@ def _extract_facts(
         ):
             raise ValueError(f"Fact {i} is missing required text")
         fact["fact_id"] = f"F{i}"
-    return {"facts": facts, "usage": usage}
+    return {"facts": facts, "usage": usage, "response_metadata": response_metadata}
 
 
 def _extract_claims(
@@ -181,16 +271,19 @@ def _extract_claims(
     timeout: float,
     local: bool,
     api_key_env: str,
+    max_tokens: int = 4096,
 ) -> dict[str, Any]:
+    response_metadata = {}
     response_text, usage = _chat(
         base_url=base_url,
         model=model,
         system=CLAIM_EXTRACTION_PROMPT,
         user="Candidate note:\n" + note,
         timeout=timeout,
-        max_tokens=4096,
+        max_tokens=max_tokens,
         local=local,
         api_key_env=api_key_env,
+        response_metadata=response_metadata,
     )
     if not local and not any(usage.values()):
         raise ValueError("Hosted claim extractor response omitted token usage")
@@ -208,7 +301,7 @@ def _extract_claims(
         ):
             raise ValueError(f"Claim {i} is missing required text")
         claim["claim_id"] = f"C{i}"
-    return {"claims": claims, "usage": usage}
+    return {"claims": claims, "usage": usage, "response_metadata": response_metadata}
 
 
 def _validate_labels(
@@ -225,14 +318,116 @@ def _validate_labels(
     ):
         if not all(isinstance(entry, dict) for entry in entries):
             raise ValueError(f"Judge {key} labels must be objects")
-        if [entry.get(key) for entry in entries] != expected:
-            raise ValueError(f"Judge did not return each {key} once in the requested order")
+        ids = [entry.get(key) for entry in entries]
+        if len(ids) != len(expected) or len(set(ids)) != len(ids) or set(ids) != set(expected):
+            raise ValueError(f"Judge did not return each {key} exactly once")
         if any(
             not isinstance(entry.get("label"), str) or entry["label"] not in allowed
             for entry in entries
         ):
             raise ValueError(f"Judge returned an invalid label for {key}")
+        by_id = {entry[key]: entry for entry in entries}
+        entries[:] = [by_id[item_id] for item_id in expected]
     return {"claim_labels": claim_labels, "fact_labels": fact_labels}
+
+
+def _label_schema(facts: list[dict], claims: list[dict]) -> dict:
+    properties = {}
+    for name, rows, key, labels in (
+        ("claim_labels", claims, "claim_id", JUDGE_CLAIM_LABELS),
+        ("fact_labels", facts, "fact_id", JUDGE_FACT_LABELS),
+    ):
+        properties[name] = {
+            "type": "array",
+            "minItems": len(rows),
+            "maxItems": len(rows),
+            "items": {
+                "type": "object",
+                "additionalProperties": False,
+                "required": [key, "label"],
+                "properties": {
+                    key: {"type": "string", **({"enum": [r[key] for r in rows]} if rows else {})},
+                    "label": {"type": "string", "enum": sorted(labels)},
+                },
+            },
+        }
+    return {
+        "type": "object",
+        "additionalProperties": False,
+        "required": list(properties),
+        "properties": properties,
+    }
+
+
+def _checkpointed_map(
+    function,
+    tasks,
+    *,
+    stage,
+    task_key,
+    configuration,
+    checkpoint_dir,
+    resume,
+    concurrency,
+    initial_results=None,
+):
+    """Persist each validated result; failures never become numerical penalties."""
+    manager = (
+        closing(
+            RequestLog(checkpoint_dir / f"{stage}.requests.jsonl", configuration, resume=resume)
+        )
+        if checkpoint_dir is not None
+        else nullcontext(None)
+    )
+    with manager as log:
+        if log:
+            for task in tasks:
+                key = stable_hash(task_key(task))
+                operation_id = log.operation_id(stage, task_key(task))
+                if initial_results and key in initial_results and operation_id not in log.completed:
+                    log.complete(operation_id, initial_results[key])
+            log.append({"event": "stage_started", "stage": stage, "request_count": len(tasks)})
+
+        def run(task):
+            operation_id = log.operation_id(stage, task_key(task)) if log else None
+            if log:
+                cached = log.cached(operation_id)
+                if cached is not None:
+                    cached.pop("reused_from_checkpoint", None)
+                    return cached
+            elif initial_results and stable_hash(task_key(task)) in initial_results:
+                return initial_results[stable_hash(task_key(task))]
+            context = {
+                "log": log,
+                "stage": stage,
+                "operation_id": operation_id,
+                "task": task_key(task),
+                "worker_started_at_utc": utc_now(),
+            }
+            try:
+                with request_context(context):
+                    result = function(task)
+                if log:
+                    log.complete(operation_id, result)
+                return result
+            except Exception as exc:
+                if log:
+                    log.append(
+                        {
+                            "event": "operation_failed",
+                            "operation_id": operation_id,
+                            "stage": stage,
+                            "error_type": type(exc).__name__,
+                            "error": str(exc),
+                        }
+                    )
+                raise
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=concurrency) as executor:
+            results = list(executor.map(run, tasks))
+        if log:
+            log.append({"event": "stage_finished", "stage": stage, "request_count": len(results)})
+        return results
 
 
 def run_local_judging(
@@ -255,6 +450,11 @@ def run_local_judging(
     concurrency: int = 8,
     repeats: int = 1,
     timeout: float = 300,
+    checkpoint_dir: Path | None = None,
+    resume: bool = False,
+    repeat_subset_path: Path | None = None,
+    max_tokens: int = 4096,
+    import_judgments_path: Path | None = None,
 ) -> dict[str, Any]:
     """Run the shared rubric locally or on a hosted endpoint after explicit clearance.
 
@@ -265,6 +465,8 @@ def run_local_judging(
         raise ValueError("Judging concurrency must be between 1 and 64")
     if repeats < 1:
         raise ValueError("Judge repeats must be at least 1")
+    if type(max_tokens) is not int or max_tokens < 1:
+        raise ValueError("Judge output token limit must be a positive integer")
     if api_input_usd_per_million < 0 or api_output_usd_per_million < 0:
         raise ValueError("Judge API rates cannot be negative")
     validate_number(api_input_usd_per_million, "api_input_usd_per_million")
@@ -294,6 +496,20 @@ def run_local_judging(
         raise ValueError("Frozen judge subset must be a non-empty JSON list of example IDs")
     if len(set(subset_ids)) != len(subset_ids):
         raise ValueError("Frozen judge subset contains duplicate IDs")
+    repeat_ids = set(subset_ids)
+    if repeat_subset_path is not None:
+        repeat_subset = read_json(repeat_subset_path)
+        selected = (
+            repeat_subset.get("example_ids") if isinstance(repeat_subset, dict) else repeat_subset
+        )
+        if (
+            not isinstance(selected, list)
+            or not selected
+            or len(set(selected)) != len(selected)
+            or not set(selected) <= set(subset_ids)
+        ):
+            raise ValueError("Repeat subset must contain unique frozen judge-subset IDs")
+        repeat_ids = set(selected)
     missing = set(subset_ids) - inputs.keys() | (set(subset_ids) - metadata_rows.keys())
     if missing:
         raise ValueError(
@@ -356,6 +572,42 @@ def run_local_judging(
             candidates.append(row)
     if not candidates:
         raise ValueError("No generated candidate notes were found in the frozen judge subset")
+    checkpoint_configuration = {
+        "checkpoint_version": 1,
+        "code_sha256": sha256_file(Path(__file__)),
+        "input_sha256": sha256_file(inputs_path),
+        "metadata_sha256": sha256_file(metadata_path),
+        "subset_sha256": stable_hash(subset_ids),
+        "candidate_sha256": {r["_claim_key"]: stable_hash(r["generated_note"]) for r in candidates},
+        "model": model,
+        "extractor_model": extractor_model,
+        "base_url": base_url,
+        "options": hosted_options(base_url, model) if not local else {},
+        "rates": [api_input_usd_per_million, api_output_usd_per_million],
+        "max_tokens": max_tokens,
+        "repeats": repeats,
+        "repeat_ids": sorted(repeat_ids),
+        "import_judgments_sha256": sha256_file(import_judgments_path)
+        if import_judgments_path is not None
+        else None,
+    }
+
+    def parallel(function, tasks, stage, key):
+        configuration = {**checkpoint_configuration, "stage": stage}
+        if stage == "judging":
+            configuration["evidence_sha256"] = evidence_hash
+        return _checkpointed_map(
+            function,
+            tasks,
+            stage=stage,
+            task_key=key,
+            configuration=configuration,
+            checkpoint_dir=checkpoint_dir,
+            resume=resume,
+            concurrency=concurrency,
+            initial_results=imported_results if stage == "judging" else None,
+        )
+
     active_ids = sorted({row["example_id"] for row in candidates})
     if not local:
         if set(active_ids) != subset_id_set:
@@ -425,31 +677,46 @@ def run_local_judging(
             if not extractor_model:
                 raise ValueError("Specify --extractor-model for a hosted evidence extractor")
 
-        def extract_facts(example_id: str) -> tuple[str, dict[str, Any]]:
-            return example_id, _extract_facts(
-                inputs[example_id]["conversation"]["raw_text"],
-                base_url=base_url,
-                model=extractor_model,
-                timeout=timeout,
-                local=local,
-                api_key_env=api_key_env,
-            )
+        def extract_facts(example_id: str) -> dict[str, Any]:
+            return {
+                "key": example_id,
+                "record": _extract_facts(
+                    inputs[example_id]["conversation"]["raw_text"],
+                    base_url=base_url,
+                    model=extractor_model,
+                    timeout=timeout,
+                    local=local,
+                    api_key_env=api_key_env,
+                    max_tokens=max_tokens,
+                ),
+            }
 
         def extract_candidate_claims(
             candidate: dict[str, Any],
-        ) -> tuple[str, dict[str, Any]]:
-            return candidate["_claim_key"], _extract_claims(
-                candidate["generated_note"],
-                base_url=base_url,
-                model=extractor_model,
-                timeout=timeout,
-                local=local,
-                api_key_env=api_key_env,
-            )
+        ) -> dict[str, Any]:
+            return {
+                "key": candidate["_claim_key"],
+                "record": _extract_claims(
+                    candidate["generated_note"],
+                    base_url=base_url,
+                    model=extractor_model,
+                    timeout=timeout,
+                    local=local,
+                    api_key_env=api_key_env,
+                    max_tokens=max_tokens,
+                ),
+            }
 
-        with concurrent.futures.ThreadPoolExecutor(max_workers=concurrency) as executor:
-            facts_by_id = dict(executor.map(extract_facts, active_ids))
-            claims_by_candidate = dict(executor.map(extract_candidate_claims, candidates))
+        facts_by_id = {
+            r["key"]: r["record"]
+            for r in parallel(extract_facts, active_ids, "facts", lambda item: item)
+        }
+        claims_by_candidate = {
+            r["key"]: r["record"]
+            for r in parallel(
+                extract_candidate_claims, candidates, "claims", lambda item: item["_claim_key"]
+            )
+        }
         evidence = {
             "evidence_version": EVIDENCE_VERSION,
             "extractor_version": EXTRACTOR_VERSION,
@@ -487,6 +754,7 @@ def run_local_judging(
         }
         write_json(evidence_path, evidence)
 
+    evidence_hash = stable_hash(evidence)
     if prepare_only:
         return {
             "evidence_path": str(evidence_path.resolve()),
@@ -504,6 +772,56 @@ def run_local_judging(
     elif not model:
         raise ValueError("Specify --model for a hosted judge")
 
+    imported_results = {}
+    if import_judgments_path is not None:
+        by_key = {(r["example_id"], r["candidate_id"]): r for r in candidates}
+        for record in read_jsonl(import_judgments_path):
+            validate_judge_record(record)
+            candidate = by_key.get((record["example_id"], record["candidate_id"]))
+            if candidate is None:
+                raise ValueError("Imported judgment references an unknown candidate")
+            example_id = record["example_id"]
+            if (
+                record["judge_model"] != model
+                or record.get("judge_endpoint") != base_url
+                or record.get("evidence_sha256") != evidence_hash
+                or record.get("candidate_note_sha256") != stable_hash(candidate["generated_note"])
+                or record.get("input_sha256")
+                != stable_hash(inputs[example_id]["conversation"]["raw_text"])
+                or record.get("rubric_version") != RUBRIC_VERSION
+                or record.get("extractor_version") != EXTRACTOR_VERSION
+                or record.get("claim_extractor_version") != CLAIM_EXTRACTOR_VERSION
+                or record.get("model_under_test") != candidate.get("model", "unknown")
+                or record.get("method") != candidate.get("method", "direct")
+                or record.get("condition")
+                != candidate.get("condition", candidate.get("method", "direct"))
+            ):
+                raise ValueError("Imported judgment differs from the frozen task/evidence")
+            repeat = record.get("repeat", 1)
+            if repeat > repeats or (repeat > 1 and example_id not in repeat_ids):
+                raise ValueError("Imported judgment is outside the planned repeats")
+            _validate_labels(
+                record,
+                facts_by_id[example_id]["facts"],
+                claims_by_candidate[candidate["_claim_key"]]["claims"],
+            )
+            key = stable_hash([example_id, candidate["candidate_id"], repeat])
+            if key in imported_results:
+                raise ValueError("Duplicate imported judgment")
+            record["checkpoint_origin"] = {
+                "path": str(import_judgments_path.resolve()),
+                "source_sha256": sha256_file(import_judgments_path),
+                "record_sha256": stable_hash(record),
+                "original_judge_api_cost_usd": record.get("judge_api_cost_usd"),
+            }
+            record["judge_api_cost_usd"], record["judge_api_cost_basis"] = _judge_cost(
+                record.get("judge_api_usage", {}),
+                record.get("judge_response_metadata", {}),
+                record["judge_api_rates_usd_per_million"]["input"],
+                record["judge_api_rates_usd_per_million"]["output"],
+            )
+            imported_results[key] = record
+
     def judge(candidate: dict[str, Any], repeat: int) -> dict[str, Any]:
         example_id = candidate["example_id"]
         claims = claims_by_candidate[candidate["_claim_key"]]["claims"]
@@ -514,13 +832,16 @@ def run_local_judging(
             "conversation_facts": facts,
             "candidate_claims": claims,
         }
+        response_metadata = {}
         response_text, judge_usage = _chat(
             base_url=base_url,
             model=model,
             system=SHARED_RUBRIC,
             user=json.dumps(user_payload, ensure_ascii=False),
             timeout=timeout,
-            max_tokens=4096,
+            max_tokens=max_tokens,
+            response_metadata=response_metadata,
+            response_schema=_label_schema(facts, claims) if checkpoint_dir is not None else None,
             local=local,
             api_key_env=api_key_env,
         )
@@ -528,6 +849,12 @@ def run_local_judging(
             raise ValueError("Hosted judge response omitted token usage")
         labels = _json_object(response_text)
         validated = _validate_labels(labels, facts, claims)
+        cost, cost_basis = _judge_cost(
+            judge_usage,
+            response_metadata,
+            api_input_usd_per_million if not local else 0.0,
+            api_output_usd_per_million if not local else 0.0,
+        )
         record = {
             "example_id": example_id,
             "dataset": metadata_rows[example_id].get("source", {}).get("dataset", "unknown"),
@@ -544,30 +871,34 @@ def run_local_judging(
             "claim_extractor_version": CLAIM_EXTRACTOR_VERSION,
             "rubric_version": RUBRIC_VERSION,
             "judge_endpoint": base_url,
+            "judge_response_metadata": response_metadata,
             "judge_is_local": local,
             "judge_api_rates_usd_per_million": {
                 "input": api_input_usd_per_million if not local else 0.0,
                 "output": api_output_usd_per_million if not local else 0.0,
             },
-            "evidence_sha256": stable_hash(evidence),
+            "evidence_sha256": evidence_hash,
             "judge_api_usage": judge_usage,
-            "judge_api_cost_usd": round(
-                _token_cost(
-                    judge_usage,
-                    api_input_usd_per_million if not local else 0.0,
-                    api_output_usd_per_million if not local else 0.0,
-                ),
-                9,
-            ),
+            "judge_api_cost_usd": cost,
+            "judge_api_cost_basis": cost_basis,
             "claim_labels": validated["claim_labels"],
             "fact_labels": validated["fact_labels"],
         }
         validate_judge_record(record)
         return record
 
-    jobs = [(candidate, repeat) for candidate in candidates for repeat in range(1, repeats + 1)]
-    with concurrent.futures.ThreadPoolExecutor(max_workers=concurrency) as executor:
-        results = list(executor.map(lambda pair: judge(*pair), jobs))
+    jobs = [
+        (candidate, repeat)
+        for candidate in candidates
+        for repeat in range(1, repeats + 1)
+        if repeat == 1 or candidate["example_id"] in repeat_ids
+    ]
+    results = parallel(
+        lambda pair: judge(*pair),
+        jobs,
+        "judging",
+        lambda pair: [pair[0]["example_id"], pair[0]["candidate_id"], pair[1]],
+    )
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
     write_jsonl(output_path, results)

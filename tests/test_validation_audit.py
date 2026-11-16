@@ -105,6 +105,39 @@ class AuditFixture(unittest.TestCase):
 
 
 class EvaluationAuditTests(AuditFixture):
+    def test_note_formatting_variants_are_scored_without_section_parsing(self):
+        variants = [
+            "S: No fever. P: Take 10 mg.",
+            "S: No fever.\n\nP: Take 10 mg.",
+            "Subjective: No fever.\nPlan: Take 10 mg.",
+            "History: No fever.\nPlan: Take 10 mg.",
+            "No fever. Take 10 mg.",
+        ]
+        write_jsonl(
+            self.generated,
+            [
+                {
+                    **self.candidate,
+                    "condition": str(i),
+                    "candidate_id": f"m::{i}",
+                    "generated_note": text,
+                }
+                for i, text in enumerate(variants)
+            ],
+        )
+        evaluate_references(
+            inputs_path=self.inputs,
+            targets_path=self.targets,
+            metadata_path=self.metadata,
+            generated_paths=[self.generated],
+            output_path=self.output,
+            bootstrap_resamples=100,
+        )
+        rows = read_jsonl(self.output.with_suffix(".json.examples.jsonl"))
+        self.assertEqual([r["generated_note"] for r in rows], variants)
+        self.assertTrue(all(r["rougeL"] > 0 for r in rows))
+        self.assertEqual(rows[0]["rougeL"], rows[1]["rougeL"])
+
     def test_local_auxiliary_tokens_are_not_billed_as_hosted_usage(self):
         write_jsonl(
             self.generated,

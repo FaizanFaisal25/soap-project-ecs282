@@ -1,0 +1,469 @@
+{
+  "judge_models": [
+    "deepseek/deepseek-v4.1-flash-1017",
+    "gpt-6-luna",
+    "meta-llama/llama-3.3-70b-instruct"
+  ],
+  "method_rankings": [
+    {
+      "conditions": [
+        "best_of_n_n2",
+        "best_of_n_n4",
+        "best_of_n_n8",
+        "direct",
+        "refinement"
+      ],
+      "judge_a": "deepseek/deepseek-v4.1-flash-1017",
+      "judge_b": "gpt-6-luna",
+      "metric": "unsupported_claim_rate",
+      "model_under_test": "Qwen/Qwen3-4B",
+      "paired_conversation_count": 50,
+      "preferred_direction": "ascending",
+      "scores_judge_a": [
+        0.1059578930846992,
+        0.10419084966718134,
+        0.10159566481719165,
+        0.12302029781115686,
+        0.05891931590341037
+      ],
+      "scores_judge_b": [
+        0.12859204223196735,
+        0.13477058892281657,
+        0.14314575340086508,
+        0.15108977317852665,
+        0.07283097807793393
+      ],
+      "spearman_rank_correlation": 0.6,
+      "weighting": "equal dataset means after averaging repeats per conversation"
+    },
+    {
+      "conditions": [
+        "best_of_n_n2",
+        "best_of_n_n4",
+        "best_of_n_n8",
+        "direct",
+        "refinement"
+      ],
+      "judge_a": "deepseek/deepseek-v4.1-flash-1017",
+      "judge_b": "gpt-6-luna",
+      "metric": "completeness",
+      "model_under_test": "Qwen/Qwen3-4B",
+      "paired_conversation_count": 50,
+      "preferred_direction": "descending",
+      "scores_judge_a": [
+        0.5611358900027017,
+        0.6024288212920381,
+        0.6160205055866914,
+        0.5710816011494495,
+        0.7503191008978789
+      ],
+      "scores_judge_b": [
+        0.469505605144204,
+        0.5081338627132287,
+        0.5204503506798215,
+        0.47151116637348445,
+        0.6756466347322092
+      ],
+      "spearman_rank_correlation": 1.0,
+      "weighting": "equal dataset means after averaging repeats per conversation"
+    },
+    {
+      "conditions": [
+        "best_of_n_n2",
+        "best_of_n_n4",
+        "best_of_n_n8",
+        "direct",
+        "refinement"
+      ],
+      "judge_a": "deepseek/deepseek-v4.1-flash-1017",
+      "judge_b": "gpt-6-luna",
+      "metric": "unsupported_claim_rate",
+      "model_under_test": "google/gemma-4-E4B-it",
+      "paired_conversation_count": 50,
+      "preferred_direction": "ascending",
+      "scores_judge_a": [
+        0.022485261844614544,
+        0.023005274381055908,
+        0.022293639043684498,
+        0.02079218457670509,
+        0.009887429403623142
+      ],
+      "scores_judge_b": [
+        0.040179540539307876,
+        0.04082253614211637,
+        0.03286823142100697,
+        0.038171148040704976,
+        0.01732385547858532
+      ],
+      "spearman_rank_correlation": 0.9,
+      "weighting": "equal dataset means after averaging repeats per conversation"
+    },
+    {
+      "conditions": [
+        "best_of_n_n2",
+        "best_of_n_n4",
+        "best_of_n_n8",
+        "direct",
+        "refinement"
+      ],
+      "judge_a": "deepseek/deepseek-v4.1-flash-1017",
+      "judge_b": "gpt-6-luna",
+      "metric": "completeness",
+      "model_under_test": "google/gemma-4-E4B-it",
+      "paired_conversation_count": 50,
+      "preferred_direction": "descending",
+      "scores_judge_a": [
+        0.7301828060952927,
+        0.7525694187585293,
+        0.7703786328756789,
+        0.7130708594080791,
+        0.8422379498502904
+      ],
+      "scores_judge_b": [
+        0.6806215084156007,
+        0.7018738626975264,
+        0.7230921013076336,
+        0.6663804107722727,
+        0.8011761618230994
+      ],
+      "spearman_rank_correlation": 1.0,
+      "weighting": "equal dataset means after averaging repeats per conversation"
+    },
+    {
+      "conditions": [
+        "best_of_n_n2",
+        "best_of_n_n4",
+        "best_of_n_n8",
+        "direct",
+        "refinement"
+      ],
+      "judge_a": "deepseek/deepseek-v4.1-flash-1017",
+      "judge_b": "meta-llama/llama-3.3-70b-instruct",
+      "metric": "unsupported_claim_rate",
+      "model_under_test": "Qwen/Qwen3-4B",
+      "paired_conversation_count": 50,
+      "preferred_direction": "ascending",
+      "scores_judge_a": [
+        0.1059578930846992,
+        0.10419084966718134,
+        0.10159566481719165,
+        0.12302029781115686,
+        0.05891931590341037
+      ],
+      "scores_judge_b": [
+        0.013353140849829605,
+        0.020721002828213396,
+        0.01690046987403865,
+        0.02983079279319832,
+        0.006155875275009761
+      ],
+      "spearman_rank_correlation": 0.7,
+      "weighting": "equal dataset means after averaging repeats per conversation"
+    },
+    {
+      "conditions": [
+        "best_of_n_n2",
+        "best_of_n_n4",
+        "best_of_n_n8",
+        "direct",
+        "refinement"
+      ],
+      "judge_a": "deepseek/deepseek-v4.1-flash-1017",
+      "judge_b": "meta-llama/llama-3.3-70b-instruct",
+      "metric": "completeness",
+      "model_under_test": "Qwen/Qwen3-4B",
+      "paired_conversation_count": 50,
+      "preferred_direction": "descending",
+      "scores_judge_a": [
+        0.5611358900027017,
+        0.6024288212920381,
+        0.6160205055866914,
+        0.5710816011494495,
+        0.7503191008978789
+      ],
+      "scores_judge_b": [
+        0.9979924242424243,
+        0.9941833322308704,
+        0.9968673149148531,
+        0.9955488933109901,
+        0.9978136200716846
+      ],
+      "spearman_rank_correlation": -0.1,
+      "weighting": "equal dataset means after averaging repeats per conversation"
+    },
+    {
+      "conditions": [
+        "best_of_n_n2",
+        "best_of_n_n4",
+        "best_of_n_n8",
+        "direct",
+        "refinement"
+      ],
+      "judge_a": "deepseek/deepseek-v4.1-flash-1017",
+      "judge_b": "meta-llama/llama-3.3-70b-instruct",
+      "metric": "unsupported_claim_rate",
+      "model_under_test": "google/gemma-4-E4B-it",
+      "paired_conversation_count": 50,
+      "preferred_direction": "ascending",
+      "scores_judge_a": [
+        0.022485261844614544,
+        0.023005274381055908,
+        0.022293639043684498,
+        0.02079218457670509,
+        0.009887429403623142
+      ],
+      "scores_judge_b": [
+        0.013091068850233744,
+        0.005650611809148394,
+        0.0019147355912061796,
+        0.005396820711222334,
+        0.00522970983265101
+      ],
+      "spearman_rank_correlation": 0.6,
+      "weighting": "equal dataset means after averaging repeats per conversation"
+    },
+    {
+      "conditions": [
+        "best_of_n_n2",
+        "best_of_n_n4",
+        "best_of_n_n8",
+        "direct",
+        "refinement"
+      ],
+      "judge_a": "deepseek/deepseek-v4.1-flash-1017",
+      "judge_b": "meta-llama/llama-3.3-70b-instruct",
+      "metric": "completeness",
+      "model_under_test": "google/gemma-4-E4B-it",
+      "paired_conversation_count": 50,
+      "preferred_direction": "descending",
+      "scores_judge_a": [
+        0.7301828060952927,
+        0.7525694187585293,
+        0.7703786328756789,
+        0.7130708594080791,
+        0.8422379498502904
+      ],
+      "scores_judge_b": [
+        0.9965642846118228,
+        0.9965642846118228,
+        0.9972434017595309,
+        0.9959535936615733,
+        0.9986217008797654
+      ],
+      "spearman_rank_correlation": 0.9746794344808964,
+      "weighting": "equal dataset means after averaging repeats per conversation"
+    },
+    {
+      "conditions": [
+        "best_of_n_n2",
+        "best_of_n_n4",
+        "best_of_n_n8",
+        "direct",
+        "refinement"
+      ],
+      "judge_a": "gpt-6-luna",
+      "judge_b": "meta-llama/llama-3.3-70b-instruct",
+      "metric": "unsupported_claim_rate",
+      "model_under_test": "Qwen/Qwen3-4B",
+      "paired_conversation_count": 50,
+      "preferred_direction": "ascending",
+      "scores_judge_a": [
+        0.12859204223196735,
+        0.13477058892281657,
+        0.14314575340086508,
+        0.15108977317852665,
+        0.07283097807793393
+      ],
+      "scores_judge_b": [
+        0.013353140849829605,
+        0.020721002828213396,
+        0.01690046987403865,
+        0.02983079279319832,
+        0.006155875275009761
+      ],
+      "spearman_rank_correlation": 0.9,
+      "weighting": "equal dataset means after averaging repeats per conversation"
+    },
+    {
+      "conditions": [
+        "best_of_n_n2",
+        "best_of_n_n4",
+        "best_of_n_n8",
+        "direct",
+        "refinement"
+      ],
+      "judge_a": "gpt-6-luna",
+      "judge_b": "meta-llama/llama-3.3-70b-instruct",
+      "metric": "completeness",
+      "model_under_test": "Qwen/Qwen3-4B",
+      "paired_conversation_count": 50,
+      "preferred_direction": "descending",
+      "scores_judge_a": [
+        0.469505605144204,
+        0.5081338627132287,
+        0.5204503506798215,
+        0.47151116637348445,
+        0.6756466347322092
+      ],
+      "scores_judge_b": [
+        0.9979924242424243,
+        0.9941833322308704,
+        0.9968673149148531,
+        0.9955488933109901,
+        0.9978136200716846
+      ],
+      "spearman_rank_correlation": -0.1,
+      "weighting": "equal dataset means after averaging repeats per conversation"
+    },
+    {
+      "conditions": [
+        "best_of_n_n2",
+        "best_of_n_n4",
+        "best_of_n_n8",
+        "direct",
+        "refinement"
+      ],
+      "judge_a": "gpt-6-luna",
+      "judge_b": "meta-llama/llama-3.3-70b-instruct",
+      "metric": "unsupported_claim_rate",
+      "model_under_test": "google/gemma-4-E4B-it",
+      "paired_conversation_count": 50,
+      "preferred_direction": "ascending",
+      "scores_judge_a": [
+        0.040179540539307876,
+        0.04082253614211637,
+        0.03286823142100697,
+        0.038171148040704976,
+        0.01732385547858532
+      ],
+      "scores_judge_b": [
+        0.013091068850233744,
+        0.005650611809148394,
+        0.0019147355912061796,
+        0.005396820711222334,
+        0.00522970983265101
+      ],
+      "spearman_rank_correlation": 0.8,
+      "weighting": "equal dataset means after averaging repeats per conversation"
+    },
+    {
+      "conditions": [
+        "best_of_n_n2",
+        "best_of_n_n4",
+        "best_of_n_n8",
+        "direct",
+        "refinement"
+      ],
+      "judge_a": "gpt-6-luna",
+      "judge_b": "meta-llama/llama-3.3-70b-instruct",
+      "metric": "completeness",
+      "model_under_test": "google/gemma-4-E4B-it",
+      "paired_conversation_count": 50,
+      "preferred_direction": "descending",
+      "scores_judge_a": [
+        0.6806215084156007,
+        0.7018738626975264,
+        0.7230921013076336,
+        0.6663804107722727,
+        0.8011761618230994
+      ],
+      "scores_judge_b": [
+        0.9965642846118228,
+        0.9965642846118228,
+        0.9972434017595309,
+        0.9959535936615733,
+        0.9986217008797654
+      ],
+      "spearman_rank_correlation": 0.9746794344808964,
+      "weighting": "equal dataset means after averaging repeats per conversation"
+    }
+  ],
+  "pairwise": [
+    {
+      "claim_label_agreement": 0.9543047359661069,
+      "claim_label_cohen_kappa": 0.6860614585502017,
+      "claim_label_count": 26436,
+      "completeness_spearman": 0.940978169198116,
+      "fact_label_agreement": 0.8932797189868737,
+      "fact_label_cohen_kappa": 0.7824168244694704,
+      "fact_label_count": 21636,
+      "judge_a": "deepseek/deepseek-v4.1-flash-1017",
+      "judge_b": "gpt-6-luna",
+      "shared_candidate_ratings": 660,
+      "unsupported_rate_spearman": 0.8378819176573384
+    },
+    {
+      "claim_label_agreement": 0.9372068391587229,
+      "claim_label_cohen_kappa": 0.1677126738173136,
+      "claim_label_count": 26436,
+      "completeness_spearman": -0.04295650312726248,
+      "fact_label_agreement": 0.7095581438343501,
+      "fact_label_cohen_kappa": 0.014841465488908493,
+      "fact_label_count": 21636,
+      "judge_a": "deepseek/deepseek-v4.1-flash-1017",
+      "judge_b": "meta-llama/llama-3.3-70b-instruct",
+      "shared_candidate_ratings": 660,
+      "unsupported_rate_spearman": 0.37586707590445173
+    },
+    {
+      "claim_label_agreement": 0.9157588137388409,
+      "claim_label_cohen_kappa": 0.13978402933254086,
+      "claim_label_count": 26436,
+      "completeness_spearman": -0.015408773648490484,
+      "fact_label_agreement": 0.642725087816602,
+      "fact_label_cohen_kappa": 0.010020139035568148,
+      "fact_label_count": 21636,
+      "judge_a": "gpt-6-luna",
+      "judge_b": "meta-llama/llama-3.3-70b-instruct",
+      "shared_candidate_ratings": 660,
+      "unsupported_rate_spearman": 0.4066400269317978
+    }
+  ],
+  "repeat_consistency": {
+    "label_agreement_by_judge": {
+      "deepseek/deepseek-v4.1-flash-1017": 0.9849290780141844,
+      "gpt-6-luna": 0.9758421985815603,
+      "meta-llama/llama-3.3-70b-instruct": 0.9955673758865248
+    },
+    "paired_repeat_label_agreement": 0.9854462174940898,
+    "repeated_candidate_count": 180,
+    "score_correlations_by_judge_and_metric": [
+      {
+        "judge_model": "deepseek/deepseek-v4.1-flash-1017",
+        "metric": "completeness",
+        "paired_rating_count": 60,
+        "spearman": 0.9858647572798226
+      },
+      {
+        "judge_model": "deepseek/deepseek-v4.1-flash-1017",
+        "metric": "unsupported_claim_rate",
+        "paired_rating_count": 60,
+        "spearman": 0.9621865668768405
+      },
+      {
+        "judge_model": "gpt-6-luna",
+        "metric": "completeness",
+        "paired_rating_count": 60,
+        "spearman": 0.9801985708938495
+      },
+      {
+        "judge_model": "gpt-6-luna",
+        "metric": "unsupported_claim_rate",
+        "paired_rating_count": 60,
+        "spearman": 0.9362298246552663
+      },
+      {
+        "judge_model": "meta-llama/llama-3.3-70b-instruct",
+        "metric": "completeness",
+        "paired_rating_count": 60,
+        "spearman": 0.6606373100724047
+      },
+      {
+        "judge_model": "meta-llama/llama-3.3-70b-instruct",
+        "metric": "unsupported_claim_rate",
+        "paired_rating_count": 60,
+        "spearman": 0.9514398642566148
+      }
+    ]
+  }
+}

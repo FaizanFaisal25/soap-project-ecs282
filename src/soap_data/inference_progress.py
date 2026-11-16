@@ -26,9 +26,11 @@ from .telemetry import utc_now
 class JournalProgress:
     """Read only newly appended complete JSONL lines; deduplicate checkpoint updates."""
 
-    def __init__(self, path: Path, target: int):
+    def __init__(self, path: Path, target: int, *, rate_since: datetime | None = None):
         self.path = path
         self.target = target
+        self.rate_since = rate_since
+        self.session_completed: set[str] = set()
         self.offset = 0
         self.completed: set[str] = set()
         self.active: set[str] = set()
@@ -59,8 +61,11 @@ class JournalProgress:
                     elif event == "http_attempt_started":
                         self.attempts += 1
                         self.active.add(row["attempt_id"])
-                        if self.first_request_at is None:
-                            self.first_request_at = datetime.fromisoformat(row["logged_at_utc"])
+                        started = datetime.fromisoformat(row["logged_at_utc"])
+                        if self.first_request_at is None and (
+                            self.rate_since is None or started >= self.rate_since
+                        ):
+                            self.first_request_at = started
                     elif event == "http_attempt_finished":
                         self.active.discard(row["attempt_id"])
                         self.http_errors += int(row["status"] != "success")
@@ -69,7 +74,18 @@ class JournalProgress:
                         self.output_tokens += raw.get(
                             "completion_tokens", raw.get("output_tokens", 0)
                         )
+                    elif event == "http_attempt_abandoned":
+                        self.active.discard(row["attempt_id"])
                     elif event == "operation_completed":
+                        if (
+                            not row.get("result", {}).get("checkpoint_origin")
+                            and row["operation_id"] not in self.completed
+                            and (
+                                self.rate_since is None
+                                or datetime.fromisoformat(row["logged_at_utc"]) >= self.rate_since
+                            )
+                        ):
+                            self.session_completed.add(row["operation_id"])
                         self.completed.add(row["operation_id"])
                         self.failed_operations.discard(row["operation_id"])
                     elif event == "operation_failed":
@@ -78,13 +94,16 @@ class JournalProgress:
                         self.limit_overrides[row["operation_id"]] = row["max_tokens"]
         elapsed = (now - self.first_request_at).total_seconds() if self.first_request_at else 0
         done = len(self.completed)
-        rate = done / elapsed if elapsed > 0 and done else None
+        session_done = len(self.session_completed)
+        rate = session_done / elapsed if elapsed > 0 and session_done else None
         remaining = max(0, self.target - done)
-        eta = remaining / rate if rate and done >= 8 else None
+        eta = remaining / rate if rate and session_done >= 8 else None
         if not remaining:
             eta = 0.0
         return {
             "done": done,
+            "cached_at_launch": done - session_done,
+            "completed_this_launch": session_done,
             "target": self.target,
             "percent": 100 * done / self.target,
             "requests_per_minute": rate * 60 if rate else None,
@@ -113,6 +132,7 @@ def launch_inference(
     plan = read_json(Path(prepared["plan_path"]))
     output = Path(prepared["output_root"])
     counts = request_counts(plan["models"])
+    rate_since = datetime.now(timezone.utc)
     trackers = {}
     for model, count in zip(plan["models"], counts, strict=True):
         target = (
@@ -124,7 +144,9 @@ def launch_inference(
                 + count["reranking_requests"]
             )
         )
-        trackers[model["name"]] = JournalProgress(output / model["name"] / "requests.jsonl", target)
+        trackers[model["name"]] = JournalProgress(
+            output / model["name"] / "requests.jsonl", target, rate_since=rate_since
+        )
     state: dict[str, Any] = {
         "pid": os.getpid(),
         "started_at_utc": utc_now(),
@@ -242,6 +264,10 @@ def display_progress(run_dir: Path) -> str:
             f"Output limit: {state['max_output_tokens']:,} tokens | "
             f"context: {state['max_model_len']:,} tokens"
         )
+    if all("cached_at_launch" in row for row in state["models"].values()):
+        cached = sum(row["cached_at_launch"] for row in state["models"].values())
+        fresh = sum(row["completed_this_launch"] for row in state["models"].values())
+        lines.append(f"Cached at launch: {cached:,} | completed this launch: {fresh:,}")
     started = datetime.fromisoformat(state["started_at_utc"]).astimezone(
         ZoneInfo("America/Los_Angeles")
     )
@@ -265,7 +291,7 @@ def display_progress(run_dir: Path) -> str:
         )
     lines += [
         "",
-        "ETA updates from observed completion rates after requests finish.",
+        "ETA uses this launch's completion rates; feedback/revision/reranking speeds differ.",
         "Updated: " + state["updated_at_utc"],
     ]
     for name, row in state["models"].items():

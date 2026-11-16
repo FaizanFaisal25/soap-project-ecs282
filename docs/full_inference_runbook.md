@@ -78,11 +78,42 @@ The `complete` phase resumes the same journals, reuses all initial drafts, and a
 
 These counts exclude the 40 development conversations and any development checks, retries, and the separate RQ2 speculative-decoding experiment. RQ2/EAGLE remains a separate implementation/run; this profile does not claim speculative-decoding acceptance statistics or paired RQ2 results. BERTScore/biomedical NER model choices and hosted evaluator versions must be fixed before their later evaluation stage; they do not block generating and saving the notes.
 
-## What is left before starting
+## Standard completion launch
 
-1. **Activate the prepared serving contract.** The four existing servers must be restarted with the pinned revisions, 32K context, 64-sequence capacity, bfloat16 precision, request-ID response headers, and cached prompt-token reporting. Weights for all four revisions are already cached. The prepared restart command targets only matching servers owned by this user and waits for GPU memory to be released before launching replacements in a persistent tmux session. Preparation has not stopped or restarted them. Wait for startup/warmup to finish; execution verifies server arguments and GET `/models` identities before submitting any study requests.
-2. **For refinement/selection only:** configure the GPT-6 Luna provider URL, key environment variable, and verified input/output rates; review external-processing terms, record approval in cohort config, and rebuild metadata with matching approval. Re-prepare after editing the profile. Initial drafts can be generated with external processing disabled and reused later. A provider compatibility check has not been run because inference remains deferred.
-3. **Give the instruction to start.** No full or smoke inference has been run as part of this preparation.
+All 6,552 draft requests are complete. The project owner authorized the standard
+completion phase on November 15, 2026 (Pacific time). GPT-6 Luna supplies feedback
+and reranking through OpenAI with reasoning disabled and up to 64 concurrent
+requests. Its recorded rates are $0.10/$0.50 per million input/output tokens.
+Local revisions use temperature 0.8 and the existing pinned model servers.
+
+The authorization receipt is
+`data/runs/rq1_v5_c64/external_processing_authorization.json`. Updating the cohort's
+external-processing flag rebuilt and validated the processed artifacts; frozen
+inputs, targets, selections, and generation metadata were verified unchanged.
+The previous configuration and processed artifacts are preserved under the archive
+path in that receipt. The passing live pilot is required before execution.
+
+The persistent session is `soap-standard-experiments`. Its runner loads only API
+key variables from `.env` without placing secrets in shell arguments or logs:
+
+```bash
+bash scripts/run_standard_experiments.sh
+```
+
+That command resumes the prepared completion phase. Do not start a second copy
+while the tmux session is running. Monitor from the repository directory with:
+
+```bash
+watch -n 5 bash scripts/monitor_inference.sh
+```
+
+Progress includes 6,552 cached operations and 3,640 new operations, for 10,192 total.
+The monitor separates cached work from completions in this launch and estimates
+remaining time using this launch's observed throughput. Feedback, revision, and
+reranking speeds differ, so the ETA remains approximate. `supervisor.log` contains
+the run output, and request journals retain per-request timing, usage, errors, and
+checkpoint results. Final evaluator judging and RQ2 speculative decoding are later
+phases.
 
 Offline preparation can be repeated with:
 
@@ -92,15 +123,35 @@ HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 PYTHONPATH=src \
   --project-root . --plan configs/rq1_full_run.json --output data/runs/rq1_v5_c64
 ```
 
-After authorization, the prepared commands are:
+Prepared server and lower-level phase commands are:
 
 ```bash
 bash data/runs/rq1_v5_c64/restart_servers.sh
 # Allow server startup/warmup to complete, then:
 bash data/runs/rq1_v5_c64/run_drafts.sh
 # For an interrupted initial run, add --resume.
-# Once hosted auxiliary processing is configured and approved:
-bash data/runs/rq1_v5_c64/run_complete.sh
+# The supervised wrapper above also loads .env and updates progress/ETA.
 ```
 
 Offline tests use fake streams and mocked model calls only. They cover concurrency 64, individual timing versus queue wait, checkpoint replay and missing-request recovery, checksum/lock validation, retries and unknown usage, truncation rejection, context guards, fixed N accounting, CLI routing, and preparation making zero inference calls.
+
+## Current Qwen3-8B artifacts
+
+Use `data/runs/rq1_v5_c64/qwen_8b/notes.jsonl` for evaluation and the adjacent
+`requests.jsonl` for checkpoint resume. All 364 notes completed successfully at the
+4,096-token output limit. The manifest contains the current output and journal hashes.
+
+`measurements.json` records directly timed generation-stage wall time, individual
+request accounting, sampled device-window duration, and estimated active GPU time.
+`frozen.json` records software, serving configuration, and input/source hashes;
+`hardware.json` records the GPU identity. Per-note GPU allocations are estimates.
+Use a consistent timing/cost basis when comparing models. Generation-stage wall time
+excludes server startup and includes stage execution/sampling overhead.
+
+## Auxiliary readiness requirement
+
+The `complete` phase requires `auxiliary.readiness_report` in the plan to point to a
+passing live audit matching the current feedback, revision, and reranking prompts,
+feedback-contract code, model, and endpoint. Missing/stale/failed workflow reports block the
+prepared full run. Student quality/adherence findings are study outcomes and do not
+block readiness or receive automatic parser penalties. See [current readiness results](auxiliary_readiness_2026-11-15.md).

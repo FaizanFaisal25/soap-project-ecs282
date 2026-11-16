@@ -1,0 +1,45 @@
+{
+  "profile_version": 3,
+  "profiles": {
+    "deepseek": {
+      "api_key_env": "OPENROUTER_API_KEY",
+      "base_url": "https://openrouter.ai/api/v1",
+      "discount_fraction": 0.51,
+      "input_usd_per_million": 0.098,
+      "model": "deepseek/deepseek-v4.1-flash-1017",
+      "output_usd_per_million": 0.294,
+      "pricing_checked_date": "2026-11-15",
+      "protocol_amendment": "User selected Flash 1017 instead of proposal DeepSeek V4 Pro; frozen dated model, no moving latest alias.",
+      "provider": "deepinfra/fp8",
+      "reasoning_enabled": false,
+      "undiscounted_input_usd_per_million": 0.2,
+      "undiscounted_output_usd_per_million": 0.6
+    },
+    "llama": {
+      "api_key_env": "OPENROUTER_API_KEY",
+      "base_url": "https://openrouter.ai/api/v1",
+      "cost_basis": "Provider-reported usage.cost required for routed responses; configured rates are ceilings.",
+      "input_usd_per_million": 0.75,
+      "model": "meta-llama/llama-3.3-70b-instruct",
+      "output_usd_per_million": 0.75,
+      "pricing_checked_date": "2026-11-15",
+      "protocol_amendment": "User authorized multiple OpenRouter providers after DeepInfra rate limits; retain the 101 completed judgments with original provider metadata.",
+      "provider": "multiple",
+      "provider_routes": {
+        "akashml/fp8": {
+          "input_usd_per_million": 0.2,
+          "output_usd_per_million": 0.52
+        },
+        "coreweave/fp16": {
+          "input_usd_per_million": 0.71,
+          "output_usd_per_million": 0.71
+        },
+        "parasail/fp8": {
+          "input_usd_per_million": 0.22,
+          "output_usd_per_million": 0.5
+        }
+      },
+      "reasoning_enabled": false
+    }
+  }
+}

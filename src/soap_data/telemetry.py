@@ -472,6 +472,11 @@ def _request_chat_unlimited(
             if not isinstance(choices, list) or not choices:
                 raise ValueError("Chat response has no completion")
             finish = choices[0].get("finish_reason")
+            if finish == "error" or choices[0].get("error"):
+                provider_error = choices[0].get("error") or {}
+                code = provider_error.get("code") if isinstance(provider_error, dict) else None
+                retryable = code in RETRYABLE_STATUS_CODES or (finish == "error" and code is None)
+                raise ValueError(f"Provider completion failed: code={code}, finish_reason={finish}")
             if finish is None:
                 raise ValueError("Chat response omitted its finish reason")
             if finish in {"length", "max_tokens", "content_filter"}:

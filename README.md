@@ -210,7 +210,7 @@ soap-data judge \
 
 The zero judge-rate values are placeholders that fail validation; replace them with verified provider prices. Hosted judge outputs store per-call token use and cost; if evidence extraction is hosted, its separate token use and cost are stored in the shared evidence JSON. The proposal excludes judge spending from inference-method cost curves.
 
-`score-judgments` computes unsupported-claim rate (contradicted and absent over assessable claims), completeness (fully included over assessable conversation facts), unclear rates, repeat consistency, and pairwise judge agreement when multiple judges have scored the same candidates. Use `score-judgments --require-full-subset` for final judge scores to fail unless every candidate/repeat covers all 50 frozen conversations. The proposal's primary and secondary judges are DeepSeek-V4-Pro, GPT-6 Luna, and Llama 3.3 70B; configure their actual compatible endpoints and exact model IDs after permission review.
+`score-judgments` computes unsupported-claim rate (contradicted and absent over assessable claims), completeness (fully included over assessable conversation facts), unclear rates, repeat consistency, and pairwise judge agreement when multiple judges have scored the same candidates. Use `score-judgments --require-full-subset` for final judge scores to fail unless every candidate/repeat covers all 50 frozen conversations. The active judges are DeepSeek V4.1 Flash 1017 (replacing the proposal's V4 Pro by user instruction), GPT-6 Luna, and Llama 3.3 70B; configure their actual compatible endpoints and exact model IDs after permission review.
 Full-subset scoring checks the actual frozen IDs, not only a count of 50. Use `--project-root` or `--judge-subset` when scoring outside this directory. Judge results retain input/note/evidence hashes; stale or inconsistent scores are rejected and legacy scores without proof cannot qualify as verified final coverage. Reports generated before the November 5 statistical corrections should be regenerated.
 
 Monitor the current background draft run from any directory:
@@ -221,4 +221,19 @@ watch -n 5 bash /data2/faizanf/282-project/soap-project-ecs282/scripts/monitor_i
 
 The display shows per-model completion counts, active requests, errors, throughput, and an ETA in Pacific time after initial completions. The run persists after disconnecting.
 
-The current clean rerun uses a 4,096-token output cap and 32,768-token context at concurrency 64. All outputs and checkpoints from the previous current run were deleted at the user's request. The monitor command is unchanged.
+Current inference records use a 4,096-token output cap and 32,768-token context at concurrency 64. Canonical model outputs and request logs are under `data/runs/rq1_v5_c64/`. Qwen3-8B measurement details are in `qwen_8b/measurements.json`.
+
+OpenRouter judge profiles are available as `judge --profile llama` and
+`judge --profile deepseek`. They load `OPENROUTER_API_KEY` from the root `.env`, use
+restricted provider routes, and disable reasoning. See [OpenRouter setup, verification, and
+cost comparison](docs/openrouter_judges.md).
+
+The standard-decoding evaluator run uses the same 600 notes and shared evidence
+for DeepSeek Flash and Llama, plus 60 repeat judgments per judge. Monitor its
+persistent tmux session with:
+
+```bash
+watch -n 5 bash scripts/monitor_judges.sh
+```
+
+See [judge run details and checkpoint resume](docs/standard_judge_run.md).
