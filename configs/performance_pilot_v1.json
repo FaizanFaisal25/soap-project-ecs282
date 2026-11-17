@@ -1,0 +1,771 @@
+{
+  "artifact_sha256": {
+    "evaluation_inputs.jsonl": "bac611ca1f2535fdf8997bca8192779433b10192c23a9bbfa958f898f91472de",
+    "metadata.jsonl": "59b4dfb48ec416f5c6d232e32d1dcbbc3abb7ce1e842dfc9d67088f8d2cfff88"
+  },
+  "authorization": "User: Ok ignore the proposal - lets go with 64. Finalize that subset.",
+  "counts": {
+    "aci_bench": 36,
+    "omi_health": 18,
+    "primock57": 10
+  },
+  "enable_thinking": false,
+  "example_ids": [
+    "aci_bench:D2N002",
+    "aci_bench:D2N010",
+    "aci_bench:D2N011",
+    "aci_bench:D2N012",
+    "aci_bench:D2N018",
+    "aci_bench:D2N025",
+    "aci_bench:D2N033",
+    "aci_bench:D2N038",
+    "aci_bench:D2N068",
+    "aci_bench:D2N070",
+    "aci_bench:D2N072",
+    "aci_bench:D2N074",
+    "aci_bench:D2N081",
+    "aci_bench:D2N088",
+    "aci_bench:D2N090",
+    "aci_bench:D2N100",
+    "aci_bench:D2N105",
+    "aci_bench:D2N109",
+    "aci_bench:D2N125",
+    "aci_bench:D2N134",
+    "aci_bench:D2N139",
+    "aci_bench:D2N143",
+    "aci_bench:D2N145",
+    "aci_bench:D2N153",
+    "aci_bench:D2N155",
+    "aci_bench:D2N161",
+    "aci_bench:D2N164",
+    "aci_bench:D2N167",
+    "aci_bench:D2N168",
+    "aci_bench:D2N173",
+    "aci_bench:D2N175",
+    "aci_bench:D2N176",
+    "aci_bench:D2N180",
+    "aci_bench:D2N192",
+    "aci_bench:D2N193",
+    "aci_bench:D2N206",
+    "omi_health:test-0040-3b419830e072",
+    "omi_health:test-0050-2f0896548a89",
+    "omi_health:test-0073-477cc2a931e6",
+    "omi_health:test-0074-2c65f0452a6e",
+    "omi_health:test-0085-84a5cd4df58e",
+    "omi_health:test-0087-11f26a179af7",
+    "omi_health:test-0100-07e6959370c7",
+    "omi_health:test-0120-ad3b1cc435cc",
+    "omi_health:test-0122-6768ca22aa49",
+    "omi_health:test-0126-09cebbe17e42",
+    "omi_health:test-0141-8b4dbe31a51e",
+    "omi_health:test-0158-e24243dc5f4a",
+    "omi_health:test-0170-54e11db6cc5e",
+    "omi_health:test-0185-a17d3e548d0b",
+    "omi_health:test-0188-86952c11da62",
+    "omi_health:test-0224-6da252261e91",
+    "omi_health:test-0229-8bc5ef0efbcf",
+    "omi_health:test-0248-ad37e1f303e5",
+    "primock57:day1_consultation01",
+    "primock57:day1_consultation02",
+    "primock57:day1_consultation06",
+    "primock57:day1_consultation10",
+    "primock57:day2_consultation08",
+    "primock57:day3_consultation01",
+    "primock57:day4_consultation03",
+    "primock57:day5_consultation02",
+    "primock57:day5_consultation09",
+    "primock57:day5_consultation11"
+  ],
+  "judge_subset_overlap_count": 10,
+  "length_bins": [
+    {
+      "dataset": "aci_bench",
+      "population": 51,
+      "population_prompt_tokens_max": 1684,
+      "population_prompt_tokens_min": 1279,
+      "quartile": 1,
+      "selected": 9
+    },
+    {
+      "dataset": "aci_bench",
+      "population": 52,
+      "population_prompt_tokens_max": 1977,
+      "population_prompt_tokens_min": 1684,
+      "quartile": 2,
+      "selected": 9
+    },
+    {
+      "dataset": "aci_bench",
+      "population": 52,
+      "population_prompt_tokens_max": 2296,
+      "population_prompt_tokens_min": 1977,
+      "quartile": 3,
+      "selected": 9
+    },
+    {
+      "dataset": "aci_bench",
+      "population": 52,
+      "population_prompt_tokens_max": 4031,
+      "population_prompt_tokens_min": 2311,
+      "quartile": 4,
+      "selected": 9
+    },
+    {
+      "dataset": "primock57",
+      "population": 14,
+      "population_prompt_tokens_max": 2393,
+      "population_prompt_tokens_min": 1399,
+      "quartile": 1,
+      "selected": 2
+    },
+    {
+      "dataset": "primock57",
+      "population": 14,
+      "population_prompt_tokens_max": 2939,
+      "population_prompt_tokens_min": 2448,
+      "quartile": 2,
+      "selected": 2
+    },
+    {
+      "dataset": "primock57",
+      "population": 14,
+      "population_prompt_tokens_max": 3405,
+      "population_prompt_tokens_min": 2944,
+      "quartile": 3,
+      "selected": 3
+    },
+    {
+      "dataset": "primock57",
+      "population": 15,
+      "population_prompt_tokens_max": 5668,
+      "population_prompt_tokens_min": 3493,
+      "quartile": 4,
+      "selected": 3
+    },
+    {
+      "dataset": "omi_health",
+      "population": 25,
+      "population_prompt_tokens_max": 795,
+      "population_prompt_tokens_min": 609,
+      "quartile": 1,
+      "selected": 4
+    },
+    {
+      "dataset": "omi_health",
+      "population": 25,
+      "population_prompt_tokens_max": 869,
+      "population_prompt_tokens_min": 811,
+      "quartile": 2,
+      "selected": 5
+    },
+    {
+      "dataset": "omi_health",
+      "population": 25,
+      "population_prompt_tokens_max": 916,
+      "population_prompt_tokens_min": 872,
+      "quartile": 3,
+      "selected": 4
+    },
+    {
+      "dataset": "omi_health",
+      "population": 25,
+      "population_prompt_tokens_max": 1016,
+      "population_prompt_tokens_min": 916,
+      "quartile": 4,
+      "selected": 5
+    }
+  ],
+  "max_model_len": 32768,
+  "max_tokens": 4096,
+  "pilot_version": 1,
+  "policy": "Largest-remainder allocation within four dataset-specific prompt-length rank bins; SHA256-seeded selection without replacement. No references, outputs, or quality scores used.",
+  "prompt_sha256": "3d87c0e125a1c35d2e56c4e4a543e571560a61eb16e45960a7455ffd976d1557",
+  "purpose": "Performance-only standard versus speculative Qwen3-4B pilot.",
+  "scope": "Drawn from the frozen 364 evaluation conversations. Membership in the final evaluation and judge subset is unchanged. Reuse for every performance configuration; no prompt, rubric, or quality tuning on this pilot.",
+  "seed": 282,
+  "selected": [
+    {
+      "conversation_sha256": "91aca47917f35a5d365f12f2356d704b9d9ee6ba538d53f373a409858091c20b",
+      "dataset": "aci_bench",
+      "example_id": "aci_bench:D2N002",
+      "length_quartile": 3,
+      "prompt_tokens": 2190,
+      "source_split": "train",
+      "source_subtype": "virtassist"
+    },
+    {
+      "conversation_sha256": "9df1ba766bf703d33dd36855615f1c24dd8a9718e674617e77e253f81a438bde",
+      "dataset": "aci_bench",
+      "example_id": "aci_bench:D2N010",
+      "length_quartile": 3,
+      "prompt_tokens": 2022,
+      "source_split": "train",
+      "source_subtype": "virtassist"
+    },
+    {
+      "conversation_sha256": "a0861435c2d1438d08179d13480ed9714d7fcaeb7add22a9fd9b32a13b3a7be4",
+      "dataset": "aci_bench",
+      "example_id": "aci_bench:D2N011",
+      "length_quartile": 1,
+      "prompt_tokens": 1672,
+      "source_split": "train",
+      "source_subtype": "virtassist"
+    },
+    {
+      "conversation_sha256": "de4b26d2b6faf4e2f585a78a23cd59480ab95fdece4871b46fe3d360a126e99e",
+      "dataset": "aci_bench",
+      "example_id": "aci_bench:D2N012",
+      "length_quartile": 2,
+      "prompt_tokens": 1942,
+      "source_split": "train",
+      "source_subtype": "virtassist"
+    },
+    {
+      "conversation_sha256": "dd23d5cec4df0a35cf55d1dddc3b6bb0f50a00f9fbe478ebb226f2ba47900b39",
+      "dataset": "aci_bench",
+      "example_id": "aci_bench:D2N018",
+      "length_quartile": 1,
+      "prompt_tokens": 1623,
+      "source_split": "train",
+      "source_subtype": "virtassist"
+    },
+    {
+      "conversation_sha256": "0d6e74190a5cadc07c96d3f77ec889a638e98d9edf60edce0a605e85bc614e4f",
+      "dataset": "aci_bench",
+      "example_id": "aci_bench:D2N025",
+      "length_quartile": 4,
+      "prompt_tokens": 2662,
+      "source_split": "train",
+      "source_subtype": "virtscribe"
+    },
+    {
+      "conversation_sha256": "c8b49a1cccda7e70ef75dd91ce06b79ac4788685266d33d14ae2da5cf79c6be5",
+      "dataset": "aci_bench",
+      "example_id": "aci_bench:D2N033",
+      "length_quartile": 1,
+      "prompt_tokens": 1421,
+      "source_split": "train",
+      "source_subtype": "aci"
+    },
+    {
+      "conversation_sha256": "231f69518df3cdb8aa58bb071687e35dd030dfe35370499bdd96e70f033fa3b1",
+      "dataset": "aci_bench",
+      "example_id": "aci_bench:D2N038",
+      "length_quartile": 1,
+      "prompt_tokens": 1528,
+      "source_split": "train",
+      "source_subtype": "aci"
+    },
+    {
+      "conversation_sha256": "8ca54ee8e82e04e11a2533532f82dd543ff8bb1a2053769de33c701c056878bf",
+      "dataset": "aci_bench",
+      "example_id": "aci_bench:D2N068",
+      "length_quartile": 3,
+      "prompt_tokens": 2283,
+      "source_split": "validation",
+      "source_subtype": "virtassist"
+    },
+    {
+      "conversation_sha256": "caa5bbf3fb57c641e77905d64e38cb874eac3de7e27c828f4b80bf609dae6f05",
+      "dataset": "aci_bench",
+      "example_id": "aci_bench:D2N070",
+      "length_quartile": 4,
+      "prompt_tokens": 2516,
+      "source_split": "validation",
+      "source_subtype": "virtassist"
+    },
+    {
+      "conversation_sha256": "763c3c3bf0be43e602dabd4db16651661c82059a791c7ffe7957f2436a629605",
+      "dataset": "aci_bench",
+      "example_id": "aci_bench:D2N072",
+      "length_quartile": 1,
+      "prompt_tokens": 1507,
+      "source_split": "validation",
+      "source_subtype": "virtassist"
+    },
+    {
+      "conversation_sha256": "40b17bde793cf2898b8ff756cd00f309ed994b1b677c0b3ae10731fef3fa92d7",
+      "dataset": "aci_bench",
+      "example_id": "aci_bench:D2N074",
+      "length_quartile": 3,
+      "prompt_tokens": 2167,
+      "source_split": "validation",
+      "source_subtype": "virtscribe"
+    },
+    {
+      "conversation_sha256": "f5f757e3b5bfbb2688d0731628649060d0f7ca7aa231c780808d625ee672a823",
+      "dataset": "aci_bench",
+      "example_id": "aci_bench:D2N081",
+      "length_quartile": 2,
+      "prompt_tokens": 1776,
+      "source_split": "validation",
+      "source_subtype": "aci"
+    },
+    {
+      "conversation_sha256": "cbef904e5194e2d29ca93579a9186424dd6d5282db919e51d3f0b8d5e38387cf",
+      "dataset": "aci_bench",
+      "example_id": "aci_bench:D2N088",
+      "length_quartile": 4,
+      "prompt_tokens": 2411,
+      "source_split": "test1",
+      "source_subtype": "virtassist"
+    },
+    {
+      "conversation_sha256": "49234718424be0a60f4a08d61148dc758dc5198154715789e66a8668676403a9",
+      "dataset": "aci_bench",
+      "example_id": "aci_bench:D2N090",
+      "length_quartile": 4,
+      "prompt_tokens": 2322,
+      "source_split": "test1",
+      "source_subtype": "virtassist"
+    },
+    {
+      "conversation_sha256": "b39ee8d8193edba669aa9c75abd3700cd0af901b270731ea775be818abae802a",
+      "dataset": "aci_bench",
+      "example_id": "aci_bench:D2N100",
+      "length_quartile": 1,
+      "prompt_tokens": 1591,
+      "source_split": "test1",
+      "source_subtype": "virtscribe"
+    },
+    {
+      "conversation_sha256": "94da9b8e9ca0e2235bcf18458cbbfd53c702fd2ed0f5b4d49ec8b19f551071b1",
+      "dataset": "aci_bench",
+      "example_id": "aci_bench:D2N105",
+      "length_quartile": 4,
+      "prompt_tokens": 3262,
+      "source_split": "test1",
+      "source_subtype": "virtscribe"
+    },
+    {
+      "conversation_sha256": "8a6d8629870b774f5348d204ecdcc70c8befcf89ea26a7478899f693c3d48169",
+      "dataset": "aci_bench",
+      "example_id": "aci_bench:D2N109",
+      "length_quartile": 2,
+      "prompt_tokens": 1781,
+      "source_split": "test1",
+      "source_subtype": "aci"
+    },
+    {
+      "conversation_sha256": "5bf54e1a3bf40e38be340bdb06be1890e7f241fa761835a23e905ac585a0350d",
+      "dataset": "aci_bench",
+      "example_id": "aci_bench:D2N125",
+      "length_quartile": 3,
+      "prompt_tokens": 2047,
+      "source_split": "test1",
+      "source_subtype": "aci"
+    },
+    {
+      "conversation_sha256": "3ea66105ad87d6ba018788bcde14a2799f152b0ea0fb19fade8549073bfa6788",
+      "dataset": "aci_bench",
+      "example_id": "aci_bench:D2N134",
+      "length_quartile": 3,
+      "prompt_tokens": 2211,
+      "source_split": "test2",
+      "source_subtype": "virtassist"
+    },
+    {
+      "conversation_sha256": "9a021d426d7ffe2762513bb664872a5d32a2b642ce510c61e781274559301802",
+      "dataset": "aci_bench",
+      "example_id": "aci_bench:D2N139",
+      "length_quartile": 4,
+      "prompt_tokens": 2813,
+      "source_split": "test2",
+      "source_subtype": "virtscribe"
+    },
+    {
+      "conversation_sha256": "9ca585ba51291d6e9dd79492dae3bc09818ce7c496cb52566e52f7c9c549d26b",
+      "dataset": "aci_bench",
+      "example_id": "aci_bench:D2N143",
+      "length_quartile": 1,
+      "prompt_tokens": 1390,
+      "source_split": "test2",
+      "source_subtype": "virtscribe"
+    },
+    {
+      "conversation_sha256": "71a9a5bc264fec98c4958fd40fb49c05275e054a472b9360cfda4903bf6d58dd",
+      "dataset": "aci_bench",
+      "example_id": "aci_bench:D2N145",
+      "length_quartile": 4,
+      "prompt_tokens": 3405,
+      "source_split": "test2",
+      "source_subtype": "virtscribe"
+    },
+    {
+      "conversation_sha256": "06d9a1b03be6aecd9f99c8098f87183e001782d44f1de8c51d9ab14b2c974ec7",
+      "dataset": "aci_bench",
+      "example_id": "aci_bench:D2N153",
+      "length_quartile": 3,
+      "prompt_tokens": 1985,
+      "source_split": "test2",
+      "source_subtype": "aci"
+    },
+    {
+      "conversation_sha256": "fb0697cdf5f5fe0cfd6f0725c80e8e95af8ddb599d902cd19d907fd0f2bd363d",
+      "dataset": "aci_bench",
+      "example_id": "aci_bench:D2N155",
+      "length_quartile": 2,
+      "prompt_tokens": 1726,
+      "source_split": "test2",
+      "source_subtype": "aci"
+    },
+    {
+      "conversation_sha256": "3a3acf1175380ba1741214b7cf78375fe84e19cc962564ab054afe1f05e09e9b",
+      "dataset": "aci_bench",
+      "example_id": "aci_bench:D2N161",
+      "length_quartile": 3,
+      "prompt_tokens": 1977,
+      "source_split": "test2",
+      "source_subtype": "aci"
+    },
+    {
+      "conversation_sha256": "6213b5d77e997b7d2fe5b7817254af9e2d8f1cd3b5fe6681dac3e37305f7bb16",
+      "dataset": "aci_bench",
+      "example_id": "aci_bench:D2N164",
+      "length_quartile": 4,
+      "prompt_tokens": 2671,
+      "source_split": "test2",
+      "source_subtype": "aci"
+    },
+    {
+      "conversation_sha256": "ba5f4f5543eeb4ed7cb1fb5001e3ce44a4cd301ec23c2217580ecf0cb4cf3d41",
+      "dataset": "aci_bench",
+      "example_id": "aci_bench:D2N167",
+      "length_quartile": 2,
+      "prompt_tokens": 1784,
+      "source_split": "test2",
+      "source_subtype": "aci"
+    },
+    {
+      "conversation_sha256": "69371dbccf00cdae1a33f458f05830b16ff2e452910e9eb8b94c6c3050c229bc",
+      "dataset": "aci_bench",
+      "example_id": "aci_bench:D2N168",
+      "length_quartile": 2,
+      "prompt_tokens": 1877,
+      "source_split": "test3",
+      "source_subtype": "virtassist"
+    },
+    {
+      "conversation_sha256": "97195958f172e002a74f8bd74df1351330149c6dbf6b080b7d0c6ba19ce3696b",
+      "dataset": "aci_bench",
+      "example_id": "aci_bench:D2N173",
+      "length_quartile": 2,
+      "prompt_tokens": 1721,
+      "source_split": "test3",
+      "source_subtype": "virtassist"
+    },
+    {
+      "conversation_sha256": "ae80e951b6b87a0308c343e21298c1d3c47679a45824f7c4e5107ea207aa6b23",
+      "dataset": "aci_bench",
+      "example_id": "aci_bench:D2N175",
+      "length_quartile": 2,
+      "prompt_tokens": 1921,
+      "source_split": "test3",
+      "source_subtype": "virtassist"
+    },
+    {
+      "conversation_sha256": "33856be96d6b79836c10ebe99813792045da6c1f754b713be31c7c0d24330134",
+      "dataset": "aci_bench",
+      "example_id": "aci_bench:D2N176",
+      "length_quartile": 1,
+      "prompt_tokens": 1618,
+      "source_split": "test3",
+      "source_subtype": "virtassist"
+    },
+    {
+      "conversation_sha256": "8945c940ccef077db25853d1ec60caf2a68931a1ae4f5af2d9aeb84d4b53c82a",
+      "dataset": "aci_bench",
+      "example_id": "aci_bench:D2N180",
+      "length_quartile": 1,
+      "prompt_tokens": 1489,
+      "source_split": "test3",
+      "source_subtype": "virtscribe"
+    },
+    {
+      "conversation_sha256": "ce822734c52ff1ab78835465ad7b5c585f06786aeca649061a3d3dd09b7420bd",
+      "dataset": "aci_bench",
+      "example_id": "aci_bench:D2N192",
+      "length_quartile": 4,
+      "prompt_tokens": 2485,
+      "source_split": "test3",
+      "source_subtype": "aci"
+    },
+    {
+      "conversation_sha256": "c97820bccf8a7969b1dc26afea81bf54dc3166143f62b26136bffddefc632ffd",
+      "dataset": "aci_bench",
+      "example_id": "aci_bench:D2N193",
+      "length_quartile": 3,
+      "prompt_tokens": 2205,
+      "source_split": "test3",
+      "source_subtype": "aci"
+    },
+    {
+      "conversation_sha256": "df006d6df0775571f96cc8a84d9998341fc87651d2368db3d7e860cbb50d35f3",
+      "dataset": "aci_bench",
+      "example_id": "aci_bench:D2N206",
+      "length_quartile": 2,
+      "prompt_tokens": 1900,
+      "source_split": "test3",
+      "source_subtype": "aci"
+    },
+    {
+      "conversation_sha256": "59feb085003fdb323a7332b32dc13526a82e96256de21496f3b59e71794e6d8a",
+      "dataset": "omi_health",
+      "example_id": "omi_health:test-0040-3b419830e072",
+      "length_quartile": 3,
+      "prompt_tokens": 916,
+      "source_split": "test",
+      "source_subtype": null
+    },
+    {
+      "conversation_sha256": "fa97ce454cf87cd42a1747b22caf35fbf2bedf8e86ca7ba5925eb7ee5d5b2bd1",
+      "dataset": "omi_health",
+      "example_id": "omi_health:test-0050-2f0896548a89",
+      "length_quartile": 1,
+      "prompt_tokens": 609,
+      "source_split": "test",
+      "source_subtype": null
+    },
+    {
+      "conversation_sha256": "2685c2e68683dd86d5e7f685e83b2f6ffc8b3ffee1e9846d4362aa77dfb1c4a8",
+      "dataset": "omi_health",
+      "example_id": "omi_health:test-0073-477cc2a931e6",
+      "length_quartile": 2,
+      "prompt_tokens": 812,
+      "source_split": "test",
+      "source_subtype": null
+    },
+    {
+      "conversation_sha256": "12f39d79bf5673f0fa1f9e0b19bd6e1f54b3ad2ff7cbe147014c6fdbf67fbea0",
+      "dataset": "omi_health",
+      "example_id": "omi_health:test-0074-2c65f0452a6e",
+      "length_quartile": 2,
+      "prompt_tokens": 849,
+      "source_split": "test",
+      "source_subtype": null
+    },
+    {
+      "conversation_sha256": "f962ffa2f8c6479bd3a12320e6e36866ab0f320d6d15c8cab2c2c4e0cbd1c14e",
+      "dataset": "omi_health",
+      "example_id": "omi_health:test-0085-84a5cd4df58e",
+      "length_quartile": 1,
+      "prompt_tokens": 759,
+      "source_split": "test",
+      "source_subtype": null
+    },
+    {
+      "conversation_sha256": "c65d7f7ef42461aa0157b045be338f6e462b08ed8216d7147c755c94613a9740",
+      "dataset": "omi_health",
+      "example_id": "omi_health:test-0087-11f26a179af7",
+      "length_quartile": 2,
+      "prompt_tokens": 812,
+      "source_split": "test",
+      "source_subtype": null
+    },
+    {
+      "conversation_sha256": "841c63dce73dd9ddc6557a2c625cdacb906d86b1c1660b5d9aeae64efd2a569d",
+      "dataset": "omi_health",
+      "example_id": "omi_health:test-0100-07e6959370c7",
+      "length_quartile": 3,
+      "prompt_tokens": 901,
+      "source_split": "test",
+      "source_subtype": null
+    },
+    {
+      "conversation_sha256": "6adecbfd8852c420125be2fa491a2d37ff3a9f3ff0bf916e414b4c3c10a4cffd",
+      "dataset": "omi_health",
+      "example_id": "omi_health:test-0120-ad3b1cc435cc",
+      "length_quartile": 4,
+      "prompt_tokens": 963,
+      "source_split": "test",
+      "source_subtype": null
+    },
+    {
+      "conversation_sha256": "e5217f67284d12a46e3d4d1929bfa02c40ababa176fc08101be1d3526a8ae748",
+      "dataset": "omi_health",
+      "example_id": "omi_health:test-0122-6768ca22aa49",
+      "length_quartile": 1,
+      "prompt_tokens": 660,
+      "source_split": "test",
+      "source_subtype": null
+    },
+    {
+      "conversation_sha256": "127080dd6e80b4c0469a9162b53023cdcaf17532fc38a9e98fce198200f27f20",
+      "dataset": "omi_health",
+      "example_id": "omi_health:test-0126-09cebbe17e42",
+      "length_quartile": 4,
+      "prompt_tokens": 1001,
+      "source_split": "test",
+      "source_subtype": null
+    },
+    {
+      "conversation_sha256": "72754f181a4eae45e1c06babacb8377e0fea8adb49c79150b700df183a9c33c9",
+      "dataset": "omi_health",
+      "example_id": "omi_health:test-0141-8b4dbe31a51e",
+      "length_quartile": 3,
+      "prompt_tokens": 873,
+      "source_split": "test",
+      "source_subtype": null
+    },
+    {
+      "conversation_sha256": "e3b6a961ccee24dc4e4fd6e95ae8dc45d893c0d17b4ba7b83ce1429b8a1e01ba",
+      "dataset": "omi_health",
+      "example_id": "omi_health:test-0158-e24243dc5f4a",
+      "length_quartile": 1,
+      "prompt_tokens": 677,
+      "source_split": "test",
+      "source_subtype": null
+    },
+    {
+      "conversation_sha256": "c2a150fef8cff587398bd40b85b885f7ca1eed6bc2be6738133aa68dc4371496",
+      "dataset": "omi_health",
+      "example_id": "omi_health:test-0170-54e11db6cc5e",
+      "length_quartile": 3,
+      "prompt_tokens": 896,
+      "source_split": "test",
+      "source_subtype": null
+    },
+    {
+      "conversation_sha256": "386d7024732d7bf3130a0f794b22e8dc1b015627b9235ad7d8ab8c38f8ff4674",
+      "dataset": "omi_health",
+      "example_id": "omi_health:test-0185-a17d3e548d0b",
+      "length_quartile": 4,
+      "prompt_tokens": 921,
+      "source_split": "test",
+      "source_subtype": null
+    },
+    {
+      "conversation_sha256": "6e14e036283ca9d77070ab07b41ec5d6e407e0bc92ab2b7477167b333517d804",
+      "dataset": "omi_health",
+      "example_id": "omi_health:test-0188-86952c11da62",
+      "length_quartile": 2,
+      "prompt_tokens": 818,
+      "source_split": "test",
+      "source_subtype": null
+    },
+    {
+      "conversation_sha256": "7dda83cdf1995350ab72cc9f980641bf797ff8800fbc769ae5c75db208de2178",
+      "dataset": "omi_health",
+      "example_id": "omi_health:test-0224-6da252261e91",
+      "length_quartile": 2,
+      "prompt_tokens": 857,
+      "source_split": "test",
+      "source_subtype": null
+    },
+    {
+      "conversation_sha256": "db41a2a19179ae2e8afb895234964470e8c44d3b75f1d8ccc6e7fd0ad8894d3e",
+      "dataset": "omi_health",
+      "example_id": "omi_health:test-0229-8bc5ef0efbcf",
+      "length_quartile": 4,
+      "prompt_tokens": 936,
+      "source_split": "test",
+      "source_subtype": null
+    },
+    {
+      "conversation_sha256": "fe82bf664ad63dbdbdd1af6484143e8c50586ef7e1c4eea77c217b90f82ae0bf",
+      "dataset": "omi_health",
+      "example_id": "omi_health:test-0248-ad37e1f303e5",
+      "length_quartile": 4,
+      "prompt_tokens": 952,
+      "source_split": "test",
+      "source_subtype": null
+    },
+    {
+      "conversation_sha256": "427cf1872d40f31008899e1620bea7691e264cb3777446efd68ef5f956fe5098",
+      "dataset": "primock57",
+      "example_id": "primock57:day1_consultation01",
+      "length_quartile": 3,
+      "prompt_tokens": 3040,
+      "source_split": "all",
+      "source_subtype": null
+    },
+    {
+      "conversation_sha256": "aa46b6b9043da145b5b243df0e645c588362767231434475fd044ca4b824c119",
+      "dataset": "primock57",
+      "example_id": "primock57:day1_consultation02",
+      "length_quartile": 3,
+      "prompt_tokens": 3067,
+      "source_split": "all",
+      "source_subtype": null
+    },
+    {
+      "conversation_sha256": "842289c291178c18617709fe93a0077420142ddfe0e5ee3bd6b07dba259f52ee",
+      "dataset": "primock57",
+      "example_id": "primock57:day1_consultation06",
+      "length_quartile": 4,
+      "prompt_tokens": 3568,
+      "source_split": "all",
+      "source_subtype": null
+    },
+    {
+      "conversation_sha256": "a4571b9866e4e62eeacf9afa447b6561a2448bfea4e25e80bf43b03487bfd011",
+      "dataset": "primock57",
+      "example_id": "primock57:day1_consultation10",
+      "length_quartile": 4,
+      "prompt_tokens": 3949,
+      "source_split": "all",
+      "source_subtype": null
+    },
+    {
+      "conversation_sha256": "64c018ad5498d8f48b0b23669d4eb91cd648bf7072a864493311e9b2eaa79c94",
+      "dataset": "primock57",
+      "example_id": "primock57:day2_consultation08",
+      "length_quartile": 3,
+      "prompt_tokens": 3200,
+      "source_split": "all",
+      "source_subtype": null
+    },
+    {
+      "conversation_sha256": "1f24ca4efe3b0f76790154428ff9de8452186b3354f3e00eeb5850603389cc86",
+      "dataset": "primock57",
+      "example_id": "primock57:day3_consultation01",
+      "length_quartile": 2,
+      "prompt_tokens": 2653,
+      "source_split": "all",
+      "source_subtype": null
+    },
+    {
+      "conversation_sha256": "fede80675f706286aa9eabc608808b270c1e97238041dcca172f44626ad36a60",
+      "dataset": "primock57",
+      "example_id": "primock57:day4_consultation03",
+      "length_quartile": 1,
+      "prompt_tokens": 2098,
+      "source_split": "all",
+      "source_subtype": null
+    },
+    {
+      "conversation_sha256": "7ac6234bb03e4da14eabccf07743165cd1b3b3c23050b65a8619cea232c3afd2",
+      "dataset": "primock57",
+      "example_id": "primock57:day5_consultation02",
+      "length_quartile": 1,
+      "prompt_tokens": 2237,
+      "source_split": "all",
+      "source_subtype": null
+    },
+    {
+      "conversation_sha256": "1abb39e5840735850d8522a0c2a9ed0b16d722db72eda4d2b74d45f17fff1ef0",
+      "dataset": "primock57",
+      "example_id": "primock57:day5_consultation09",
+      "length_quartile": 2,
+      "prompt_tokens": 2656,
+      "source_split": "all",
+      "source_subtype": null
+    },
+    {
+      "conversation_sha256": "eafdb2b8c46b9bc11c92391f1d9802a842f3f37b461e38b4f0adc0ed164060ad",
+      "dataset": "primock57",
+      "example_id": "primock57:day5_consultation11",
+      "length_quartile": 4,
+      "prompt_tokens": 3636,
+      "source_split": "all",
+      "source_subtype": null
+    }
+  ],
+  "selection_script_sha256": "c58abf2c07a62617fc0e100543d9537c80d36fe573b87a5b2fc46b3bf2e0cc0e",
+  "selection_sha256": "21f7553bf3353daeedca61fd4afad5926e8958b2b858e141ba26b9af82330f41",
+  "source_inputs_sha256": "ab7f9c664567550768911777b5a68c88cf04b4887add13f3c79f439848e9b5d8",
+  "source_metadata_sha256": "f870b71f5d50e992b11437d2c09070c3d8011fc2f284bbb6703d978bfdb96e51",
+  "target_model": "Qwen/Qwen3-4B",
+  "tokenizer_revision": "1cfa9a7208912126459214e8b04321603b3df60c",
+  "total": 64
+}
