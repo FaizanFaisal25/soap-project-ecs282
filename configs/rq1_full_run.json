@@ -9,7 +9,6 @@
     "readiness_report": "data/evaluations/luna_auxiliary_readiness.json"
   },
   "concurrency": 64,
-  "hf_cache": "/data2/faizanf/hf/hub",
   "max_model_len": 32768,
   "max_tokens": 4096,
   "models": [

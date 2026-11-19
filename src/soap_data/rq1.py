@@ -47,6 +47,7 @@ from .refinement import (
 )
 from .runtime import completion_limit_field, token_usage, validate_number
 from .telemetry import (
+    ChatRequestError,
     RequestLog,
     current_context,
     request_chat,
@@ -178,6 +179,7 @@ def _call_chat(
     local: bool,
     json_mode: bool = False,
     response_schema: dict[str, Any] | None = None,
+    length_retries: int = 0,
 ) -> dict[str, Any]:
     context = current_context()
     log = context.get("log")
@@ -218,25 +220,66 @@ def _call_chat(
         )
         payload["stream"] = True
         payload["stream_options"] = {"include_usage": True}
-    response = request_chat(
-        f"{base_url}/chat/completions",
-        payload=payload,
-        timeout=timeout,
-        retries=2,
-        api_key_env=api_key_env,
-        context={**current_context(), "local": local},
-    )
+    initial_seed = seed
+    started = time.monotonic()
+    cap_attempts = []
+    for attempt in range(length_retries + 1):
+        try:
+            response = request_chat(
+                f"{base_url}/chat/completions",
+                payload=payload,
+                timeout=timeout,
+                retries=2,
+                api_key_env=api_key_env,
+                context={
+                    **context,
+                    "local": local,
+                    **({"generation_seed_attempt": attempt + 1} if length_retries else {}),
+                },
+            )
+            break
+        except ChatRequestError as exc:
+            if (
+                not local
+                or initial_seed is None
+                or attempt == length_retries
+                or exc.error != "Incomplete completion: finish_reason=length"
+            ):
+                raise
+            cap_attempts.extend(exc.attempts)
+            seed = _stable_seed(initial_seed, "decoding-output-cap", str(attempt + 1))
+            payload["seed"] = seed
     validate_reasoning_off(response, base_url)
     text, finish_reason, usage = _message_text(response)
+    telemetry = response["_telemetry"]
+    latency = telemetry["request_wall_seconds"]
+    if attempt:
+        latency = time.monotonic() - started
+        telemetry = {
+            **telemetry,
+            "output_cap_retries": attempt,
+            "total_generation_seconds_including_output_cap_retries": latency,
+            "initial_seed": initial_seed,
+            "output_cap_retry_attempts": cap_attempts,
+        }
     return {
         "text": text,
         "finish_reason": finish_reason,
         "usage": _usage(response),
-        "latency_seconds": response["_telemetry"]["request_wall_seconds"],
+        **(
+            {
+                "resource_token_usage": _add_usage(
+                    _usage(response), *(token_usage(r.get("usage_raw")) for r in cap_attempts)
+                )
+            }
+            if cap_attempts
+            else {}
+        ),
+        "latency_seconds": latency,
         "response_id": response.get("id"),
         "returned_model": response.get("model"),
         "system_fingerprint": response.get("system_fingerprint"),
-        "telemetry": response["_telemetry"],
+        "telemetry": telemetry,
         "request_parameters": {key: value for key, value in payload.items() if key != "messages"},
         "prompt_sha256": stable_hash(messages),
         "seed": seed,
@@ -484,7 +527,7 @@ def _measure_stage(
     results = [completed[index] for index in sorted(completed)]
     new_results = [r for r in results if not r.get("reused_from_checkpoint")]
     gpu_seconds = gpu["gpu_active_seconds"]
-    weights = [max(1, sum(r["usage"].values())) for r in new_results]
+    weights = [max(1, sum(r.get("resource_token_usage", r["usage"]).values())) for r in new_results]
     total_weight = sum(weights)
     for result, weight in zip(new_results, weights, strict=True):
         result["gpu_seconds_allocated"] = (
@@ -627,6 +670,7 @@ def run_rq1(
     serving_fingerprint: str | None = None,
     tokenizer_path: Path | None = None,
     max_model_len: int = DEFAULT_MAX_MODEL_LEN,
+    local_output_cap_retries: int = 0,
 ) -> dict[str, Any]:
     if phase not in {"drafts", "complete"}:
         raise ValueError("Phase must be drafts or complete")
@@ -638,6 +682,8 @@ def run_rq1(
         raise ValueError("--limit is for development smoke runs; evaluation must cover all inputs")
     if max_tokens < 1 or gpu_hour_usd < 0:
         raise ValueError("max_tokens must be positive and GPU rate cannot be negative")
+    if type(local_output_cap_retries) is not int or not 0 <= local_output_cap_retries <= 3:
+        raise ValueError("local_output_cap_retries must be between zero and three")
     if auxiliary_input_usd_per_million < 0 or auxiliary_output_usd_per_million < 0:
         raise ValueError("Auxiliary token rates cannot be negative")
     for name, value in (
@@ -876,6 +922,11 @@ def run_rq1(
             "methods": sorted(methods),
             "n_values": n_values,
             "sampler": {"top_p": 1.0, "top_k": -1, "min_p": 0.0, "repetition_penalty": 1.0},
+            **(
+                {"local_output_cap_retries": local_output_cap_retries}
+                if local_output_cap_retries
+                else {}
+            ),
         },
         resume=resume,
     )
@@ -923,6 +974,7 @@ def run_rq1(
                 timeout=timeout,
                 api_key_env="VLLM_API_KEY",
                 local=True,
+                length_retries=local_output_cap_retries,
             )
             result["latency_seconds"] = result.get("latency_seconds") or round(
                 time.monotonic() - start, 3
@@ -1040,6 +1092,7 @@ def run_rq1(
                     timeout=timeout,
                     api_key_env="VLLM_API_KEY",
                     local=True,
+                    length_retries=local_output_cap_retries,
                 )
                 result["latency_seconds"] = result.get("latency_seconds") or round(
                     time.monotonic() - start, 3
@@ -1277,6 +1330,7 @@ def run_rq1(
             "request_log_attempt_count": request_log.attempts,
             "physical_request_summary": request_log.summary(),
             "output_token_limit_overrides": request_log.output_token_limit_overrides,
+            "local_output_cap_retries": local_output_cap_retries,
             "reused_operation_count": request_log.reused,
             "model_revision": model_revision,
             "max_model_len": max_model_len,

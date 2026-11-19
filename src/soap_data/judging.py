@@ -455,6 +455,7 @@ def run_local_judging(
     repeat_subset_path: Path | None = None,
     max_tokens: int = 4096,
     import_judgments_path: Path | None = None,
+    reuse_conversation_facts_path: Path | None = None,
 ) -> dict[str, Any]:
     """Run the shared rubric locally or on a hosted endpoint after explicit clearance.
 
@@ -467,6 +468,8 @@ def run_local_judging(
         raise ValueError("Judge repeats must be at least 1")
     if type(max_tokens) is not int or max_tokens < 1:
         raise ValueError("Judge output token limit must be a positive integer")
+    if reuse_conversation_facts_path is not None and not prepare_only:
+        raise ValueError("Conversation fact reuse is only available during evidence preparation")
     if api_input_usd_per_million < 0 or api_output_usd_per_million < 0:
         raise ValueError("Judge API rates cannot be negative")
     validate_number(api_input_usd_per_million, "api_input_usd_per_million")
@@ -707,10 +710,37 @@ def run_local_judging(
                 ),
             }
 
-        facts_by_id = {
-            r["key"]: r["record"]
-            for r in parallel(extract_facts, active_ids, "facts", lambda item: item)
-        }
+        if reuse_conversation_facts_path is None:
+            facts_by_id = {
+                r["key"]: r["record"]
+                for r in parallel(extract_facts, active_ids, "facts", lambda item: item)
+            }
+        else:
+            prior = read_json(reuse_conversation_facts_path)
+            provenance = {
+                "input_sha256": sha256_file(inputs_path),
+                "metadata_sha256": sha256_file(metadata_path),
+                "selected_ids_sha256": stable_hash(active_ids),
+                "evidence_version": EVIDENCE_VERSION,
+                "extractor_version": EXTRACTOR_VERSION,
+                "extractor_prompt_sha256": stable_hash(FACT_EXTRACTION_PROMPT),
+                "extractor_model": extractor_model,
+                "extractor_base_url": base_url,
+                "extractor_is_local": local,
+            }
+            facts_by_id = prior.get("facts_by_example_id")
+            if (
+                any(prior.get(key) != value for key, value in provenance.items())
+                or not isinstance(facts_by_id, dict)
+                or set(facts_by_id) != set(active_ids)
+                or any(
+                    not isinstance(record, dict) or not isinstance(record.get("facts"), list)
+                    for record in facts_by_id.values()
+                )
+            ):
+                raise ValueError(
+                    "Prior conversation facts do not match the current evidence inputs"
+                )
         claims_by_candidate = {
             r["key"]: r["record"]
             for r in parallel(
@@ -737,8 +767,13 @@ def run_local_judging(
             "facts_by_example_id": facts_by_id,
             "claims_by_candidate_id": claims_by_candidate,
         }
+        if reuse_conversation_facts_path is not None:
+            evidence["reused_conversation_facts_sha256"] = sha256_file(
+                reuse_conversation_facts_path
+            )
         evidence["extractor_api_usage_total"] = _combine_usage(
-            _sum_usage(facts_by_id), _sum_usage(claims_by_candidate)
+            _sum_usage(facts_by_id) if reuse_conversation_facts_path is None else {},
+            _sum_usage(claims_by_candidate),
         )
         evidence["extractor_api_cost_usd"] = round(
             _token_cost(

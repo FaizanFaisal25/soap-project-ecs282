@@ -6,13 +6,14 @@ from pathlib import Path
 
 from soap_data.generation import PROMPT_TEMPLATES, _select_prompt
 from soap_data.io import read_json, read_jsonl, sha256_file, stable_hash, write_json, write_jsonl
+from soap_data.runtime import huggingface_cache
 from soap_data.telemetry import tokenizer_guard
 
 ROOT = Path(__file__).resolve().parents[1]
 SEED = 282
 COUNTS = {"aci_bench": 36, "primock57": 10, "omi_health": 18}
 REVISION = "1cfa9a7208912126459214e8b04321603b3df60c"
-TOKENIZER = Path("/data2/faizanf/hf/hub/models--Qwen--Qwen3-4B/snapshots") / REVISION
+TOKENIZER = huggingface_cache() / "models--Qwen--Qwen3-4B/snapshots" / REVISION
 
 
 def freeze():
@@ -105,7 +106,6 @@ def freeze():
         "total": 64,
         "counts": COUNTS,
         "purpose": "Performance-only standard versus speculative Qwen3-4B pilot.",
-        "authorization": "User: Ok ignore the proposal - lets go with 64. Finalize that subset.",
         "policy": (
             "Largest-remainder allocation within four dataset-specific prompt-length rank bins; "
             "SHA256-seeded selection without replacement. "

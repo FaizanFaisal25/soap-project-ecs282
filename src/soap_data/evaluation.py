@@ -88,8 +88,12 @@ def _entity_set(text: str, model: Any) -> set[str]:
 
 
 def entity_overlap(candidate_text: str, reference_text: str, model: Any) -> dict[str, float]:
-    candidate = _entity_set(candidate_text, model)
-    reference = _entity_set(reference_text, model)
+    return _entity_overlap_scores(
+        _entity_set(candidate_text, model), _entity_set(reference_text, model)
+    )
+
+
+def _entity_overlap_scores(candidate: set[str], reference: set[str]) -> dict[str, float]:
     overlap = len(candidate & reference)
     precision = overlap / len(candidate) if candidate else (1.0 if not reference else 0.0)
     recall = overlap / len(reference) if reference else (1.0 if not candidate else 0.0)
@@ -595,6 +599,8 @@ def _load_optional_metrics(
             row["bertscore_precision"] = row["bertscore_recall"] = row["bertscore_f1"] = None
 
     if ner_model:
+        from functools import cache
+
         try:
             import spacy
         except ImportError as exc:
@@ -608,8 +614,15 @@ def _load_optional_metrics(
                 f"Configured spaCy model {ner_model!r} does not provide an NER pipeline"
             )
         started = time.monotonic()
+
+        @cache
+        def entities(text: str) -> set[str]:
+            return _entity_set(text, nlp)
+
         for row in rows:
-            entity = entity_overlap(row["generated_note"], row["reference_note"], nlp)
+            entity = _entity_overlap_scores(
+                entities(row["generated_note"]), entities(row["reference_note"])
+            )
             row["entity_precision"] = entity["precision"]
             row["entity_recall"] = entity["recall"]
             row["entity_f1"] = entity["f1"]
@@ -620,6 +633,7 @@ def _load_optional_metrics(
             "model_package": nlp.meta.get("name"),
             "spacy_version": _package_version("spacy"),
             "elapsed_seconds": round(time.monotonic() - started, 3),
+            "unique_texts": entities.cache_info().misses,
             "matching": "case-insensitive exact entity string",
         }
     else:

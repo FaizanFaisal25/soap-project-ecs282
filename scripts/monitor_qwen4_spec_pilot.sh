@@ -3,7 +3,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 OUTPUT="${1:-${ROOT}/data/runs/qwen4_spec_pilot_v1}"
-PYTHON="/home/faizanf/miniconda3/envs/monofacts/bin/python"
+PYTHON="${SOAP_PYTHON:-python}"
 
 if [[ ! -f "${OUTPUT}/progress.jsonl" ]]; then
   echo "No Qwen4 speculative pilot progress log found at ${OUTPUT}/progress.jsonl"

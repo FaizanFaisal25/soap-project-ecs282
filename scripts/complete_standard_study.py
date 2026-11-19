@@ -68,7 +68,7 @@ score_judgments(
     paths, out / "three_judge_scores.json", judge_subset_path=processed / "judge_subset_ids.json"
 )
 stage("Reference metrics and paired bootstrap analysis")
-pin = read_json(root / "data/evaluations/metric_model_pin.json")
+pin = read_json(root / "configs/metric_model_pin.json")
 encoder = str((root / pin["path"]).resolve())
 
 bert_score.utils.model2layers[encoder] = 17

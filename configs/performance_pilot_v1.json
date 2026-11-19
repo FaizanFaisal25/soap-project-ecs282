@@ -3,7 +3,6 @@
     "evaluation_inputs.jsonl": "bac611ca1f2535fdf8997bca8192779433b10192c23a9bbfa958f898f91472de",
     "metadata.jsonl": "59b4dfb48ec416f5c6d232e32d1dcbbc3abb7ce1e842dfc9d67088f8d2cfff88"
   },
-  "authorization": "User: Ok ignore the proposal - lets go with 64. Finalize that subset.",
   "counts": {
     "aci_bench": 36,
     "omi_health": 18,
@@ -761,7 +760,7 @@
       "source_subtype": null
     }
   ],
-  "selection_script_sha256": "c58abf2c07a62617fc0e100543d9537c80d36fe573b87a5b2fc46b3bf2e0cc0e",
+  "selection_script_sha256": "b62b72e5cf5b255fb946c934cc3a1a79f4e8208594fe1cc9e0f861514e5b895e",
   "selection_sha256": "21f7553bf3353daeedca61fd4afad5926e8958b2b858e141ba26b9af82330f41",
   "source_inputs_sha256": "ab7f9c664567550768911777b5a68c88cf04b4887add13f3c79f439848e9b5d8",
   "source_metadata_sha256": "f870b71f5d50e992b11437d2c09070c3d8011fc2f284bbb6703d978bfdb96e51",

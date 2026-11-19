@@ -3,7 +3,17 @@
 from __future__ import annotations
 
 import math
+import os
+from pathlib import Path
 from typing import Any
+
+
+def huggingface_cache() -> Path:
+    """Resolve the cache used for pinned model snapshots."""
+    if "HF_HUB_CACHE" in os.environ:
+        return Path(os.environ["HF_HUB_CACHE"]).expanduser()
+    cache_home = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache"))
+    return Path(os.environ.get("HF_HOME", cache_home / "huggingface")).expanduser() / "hub"
 
 
 def completion_limit_field(model: str, *, local: bool) -> str:

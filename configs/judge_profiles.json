@@ -9,7 +9,7 @@
       "model": "deepseek/deepseek-v4.1-flash-1017",
       "output_usd_per_million": 0.294,
       "pricing_checked_date": "2026-11-15",
-      "protocol_amendment": "User selected Flash 1017 instead of proposal DeepSeek V4 Pro; frozen dated model, no moving latest alias.",
+      "protocol_note": "Pinned to the dated DeepSeek V4.1 Flash 1017 release.",
       "provider": "deepinfra/fp8",
       "reasoning_enabled": false,
       "undiscounted_input_usd_per_million": 0.2,
@@ -23,7 +23,7 @@
       "model": "meta-llama/llama-3.3-70b-instruct",
       "output_usd_per_million": 0.75,
       "pricing_checked_date": "2026-11-15",
-      "protocol_amendment": "User authorized multiple OpenRouter providers after DeepInfra rate limits; retain the 101 completed judgments with original provider metadata.",
+      "protocol_note": "After DeepInfra rate limits, provider routing expanded. The 101 completed judgments retain their original provider metadata.",
       "provider": "multiple",
       "provider_routes": {
         "akashml/fp8": {

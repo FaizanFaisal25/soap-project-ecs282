@@ -48,7 +48,6 @@ def main():
         / ("luna_readiness_" + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ"))
     )
     out.mkdir()
-    Path("/tmp/soap_luna_readiness_path").write_text(str(out))
     for line in (root / ".env").read_text().splitlines():
         line = line.strip().removeprefix("export ")
         if line.startswith("OPENAI_API_KEY="):
@@ -63,9 +62,6 @@ def main():
         "feedback_prompt_sha256": stable_hash(FEEDBACK_PROMPT),
         "revision_prompt_sha256": stable_hash(REVISION_INSTRUCTIONS),
         "rerank_prompt_sha256": stable_hash(RERANK_PROMPT),
-        "authorization": (
-            "User authorized a live multi-dataset pilot with up to 64 parallel OpenAI calls."
-        ),
     }
     write_json(out / "configuration.json", config)
     config["source_sha256"] = {

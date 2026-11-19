@@ -24,7 +24,7 @@
     "omi_health": 20,
     "primock57": 10
   },
-  "notes": "Selection is deterministic over sorted stable source IDs. External API processing authorized by the project owner for the study; authorization recorded in data/runs/rq1_v5_c64/external_processing_authorization.json.",
+  "notes": "Selection is deterministic over sorted stable source IDs. External API approval is recorded in data/runs/rq1_v5_c64/external_processing_authorization.json.",
   "seed": 282,
   "split_policy": {
     "aci_bench_evaluation_splits": [

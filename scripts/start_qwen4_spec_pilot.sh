@@ -3,7 +3,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SESSION="soap-qwen4-spec-pilot"
-PYTHON="/home/faizanf/miniconda3/envs/monofacts/bin/python"
+PYTHON="${SOAP_PYTHON:-python}"
 OUTPUT="${ROOT}/data/runs/qwen4_spec_pilot_v1"
 
 if tmux has-session -t "${SESSION}" 2>/dev/null; then

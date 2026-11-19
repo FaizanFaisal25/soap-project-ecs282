@@ -7,6 +7,7 @@ import concurrent.futures
 import importlib.metadata
 import json
 import os
+import shutil
 import socket
 import statistics
 import subprocess
@@ -20,6 +21,7 @@ from typing import Any
 from soap_data.generation import PROMPT_TEMPLATES, PROMPT_VERSION, _select_prompt
 from soap_data.io import read_json, read_jsonl, sha256_file, stable_hash, write_json
 from soap_data.rq1 import _call_chat, _GpuSampler, _stable_seed
+from soap_data.runtime import huggingface_cache
 from soap_data.telemetry import (
     RequestLog,
     configure_endpoint_limit,
@@ -33,18 +35,14 @@ ROOT = Path(__file__).resolve().parents[1]
 MODEL = "Qwen/Qwen3-4B"
 MODEL_REVISION = "1cfa9a7208912126459214e8b04321603b3df60c"
 DRAFT_REVISION = "fd331e59626c8e95c392381a16ee59d518727fbb"
-DRAFT_PATH = (
-    "/data2/faizanf/hf/hub/models--AngelSlim--Qwen3-4B_eagle3/snapshots/"
-    "fd331e59626c8e95c392381a16ee59d518727fbb"
-)
+HF_CACHE = huggingface_cache().resolve()
+DRAFT_PATH = str(HF_CACHE / "models--AngelSlim--Qwen3-4B_eagle3/snapshots" / DRAFT_REVISION)
 PILOT_CONFIG = ROOT / "configs/performance_pilot_v1.json"
 PILOT_INPUTS = ROOT / "data/processed/performance_pilot_v1/evaluation_inputs.jsonl"
 PILOT_METADATA = ROOT / "data/processed/performance_pilot_v1/metadata.jsonl"
-TOKENIZER_PATH = Path(
-    "/data2/faizanf/hf/hub/models--Qwen--Qwen3-4B/snapshots/"
-    "1cfa9a7208912126459214e8b04321603b3df60c"
-)
-VLLM = Path("/home/faizanf/miniconda3/envs/monofacts/bin/vllm")
+TOKENIZER_PATH = HF_CACHE / "models--Qwen--Qwen3-4B/snapshots" / MODEL_REVISION
+VLLM_COMMAND = os.environ.get("SOAP_VLLM", "vllm")
+VLLM = Path(shutil.which(VLLM_COMMAND) or VLLM_COMMAND).expanduser()
 MAX_MODEL_LEN = 32768
 MAX_TOKENS = 4096
 TEMPERATURE = 0.8
@@ -216,7 +214,7 @@ def start_server(
         "--tokenizer-revision",
         MODEL_REVISION,
         "--download-dir",
-        "/data2/faizanf/vllm-models",
+        os.environ.get("SOAP_VLLM_CACHE", str(HF_CACHE)),
         "--dtype",
         "bfloat16",
         "--generation-config",
@@ -247,12 +245,10 @@ def start_server(
     env.pop("HF_HUB_OFFLINE", None)
     env.update(
         {
-            "PATH": f"/home/faizanf/miniconda3/envs/monofacts/bin:{env.get('PATH', '')}",
-            "HF_HOME": "/data2/faizanf/hf",
-            "HF_HUB_CACHE": "/data2/faizanf/hf/hub",
+            "PATH": os.pathsep.join((str(VLLM.parent), env.get("PATH", ""))),
+            "HF_HUB_CACHE": str(HF_CACHE),
             "CUDA_VISIBLE_DEVICES": str(gpu),
             "VLLM_USE_V2_MODEL_RUNNER": "0",
-            "FLASHINFER_WORKSPACE_BASE": "/data2/faizanf/flashinfer_workspace",
         }
     )
     process = subprocess.Popen(
@@ -387,9 +383,6 @@ def run_configuration(
         "pilot_manifest_sha256": sha256_file(PILOT_CONFIG),
         "pilot_inputs_sha256": sha256_file(PILOT_INPUTS),
         "pilot_metadata_sha256": sha256_file(PILOT_METADATA),
-        "authorization": (
-            "User authorized running the Qwen4B speculative pilot on the frozen 64-case subset."
-        ),
     }
     config_dir.mkdir(parents=True, exist_ok=True)
     write_json(config_dir / "configuration.json", run_configuration)

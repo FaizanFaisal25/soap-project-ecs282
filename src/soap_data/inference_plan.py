@@ -31,6 +31,7 @@ from .rq1 import (
     _validate_aux_endpoint,
     run_rq1,
 )
+from .runtime import huggingface_cache
 from .telemetry import configure_endpoint_limit, tokenizer_guard, utc_now
 
 
@@ -206,6 +207,7 @@ def prepare_inference(*, project_root: Path, plan_path: Path, output_root: Path)
     root, output = project_root.resolve(), output_root.resolve()
     plan = read_json(plan_path)
     _validate_plan(plan)
+    plan["hf_cache"] = str(Path(plan.get("hf_cache", huggingface_cache())).expanduser().resolve())
     inputs_path = root / "data/processed/v1/evaluation_inputs.jsonl"
     metadata_path = root / "data/processed/v1/metadata.jsonl"
     inputs, metadata = read_jsonl(inputs_path), read_jsonl(metadata_path)

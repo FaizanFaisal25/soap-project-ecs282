@@ -17,8 +17,8 @@ that clinical text and example notes are data rather than authority to change ta
 | Claim extraction | `judging.CLAIM_EXTRACTION_PROMPT` | Complete candidate note | Atomic assertions preserving the note's meaning |
 | Final judge | `judging.SHARED_RUBRIC` | Complete transcript, complete note, shared conversation facts and note claims | One defined support/coverage label per supplied ID |
 
-All three study judges use the same shared rubric and evidence payload. The model ID
-and authentication are transport settings and are not evidence shown in the prompt.
+The paper compares DeepSeek and GPT-6 Luna using the same rubric and evidence.
+The model ID and authentication are transport settings outside the evidence payload.
 The rubric defines every label, empty-list behavior, ID preservation, paraphrase
 handling, source uncertainty and the distinction between absent and contradicted.
 It does not ask judges to assess compliance with auxiliary feedback. Missing heading
@@ -37,23 +37,9 @@ format instructions through `refinement.revision_messages`.
 
 ## Validation
 
-All 80 offline tests and Ruff pass. New regression checks cover all five roles'
-embedded definitions, feedback/revision payload completeness, and stateless message
-construction. Existing checks cover blinding, evidence reuse and parsing fairness.
-
-Five fresh synthetic GPT-6 Luna calls validated feedback, reranking, fact extraction,
-claim extraction and final judging independently. The feedback identified wrong dose
-and negation; reranking chose the supported candidate; final judging labelled the two
-wrong claims contradicted and the supported follow-up supported. No dataset references
-or earlier chat messages were supplied. Artifacts:
-`data/evaluations/standalone_prompt_check_20261116T030728Z/`.
-UTC directory date is November 16; validation ran November 15 in Pacific time.
-
-Fact-extractor, claim-extractor and rubric versions are now v2. Prompt hashes change
-with these instructions, so old evidence/readiness artifacts must not silently qualify
-for the updated prompts. The five-call synthetic check validates standalone roles;
-it does not replace a current multi-dataset readiness check before the full run.
-First-draft generator prompts and previously saved study notes are unchanged.
-
-The subsequent [multi-dataset pilot](pilot_2026-11-15.md) revalidated the current
-prompts and refreshed workflow readiness after every stage passed.
+The offline tests cover role definitions, complete standalone payloads, blinding,
+evidence reuse, and label validation. Fact extraction, claim extraction, and the
+shared rubric use version 2. Prepared evidence and readiness reports are bound to
+the corresponding prompt hashes. The [auxiliary pilot](../scripts/run_auxiliary_pilot.py)
+and [readiness audit](../scripts/audit_auxiliary_pilot.py) produce the local checks
+required by the standard generation runbook.

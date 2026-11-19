@@ -17,3 +17,4 @@ dist/
 *.egg-info/
 *.py[cod]
 .env
+final_paper/

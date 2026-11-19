@@ -88,7 +88,6 @@ def execute(root, output, resume):
             "Independent final judging of 12 standard-decoding conditions, "
             "frozen 50-conversation subset"
         ),
-        "authorization": "User: Did you run for the other two judges too? Do if not already done.",
         "profiles": profiles,
         "extractor": "gpt-6-luna",
         "reasoning_enabled": False,

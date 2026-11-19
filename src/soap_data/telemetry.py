@@ -30,6 +30,15 @@ _CONTEXT: contextvars.ContextVar[dict[str, Any]] = contextvars.ContextVar(
     "soap_request_context", default={}
 )
 RETRYABLE_STATUS_CODES = {408, 429, 500, 502, 503, 504}
+
+
+class ChatRequestError(RuntimeError):
+    def __init__(self, error: str, attempts: list[dict[str, Any]]):
+        super().__init__(f"Chat request failed: {error}")
+        self.error = error
+        self.attempts = attempts
+
+
 _ENDPOINT_LIMITS: dict[str, threading.BoundedSemaphore] = {}
 _ENDPOINT_LOCK = threading.Lock()
 _TOKENIZER_INIT_LOCK = threading.Lock()
@@ -164,7 +173,7 @@ class RequestLog:
                 "example_id": failures[-1].get("example_id"),
                 "previous_max_tokens": previous,
                 "max_tokens": max_tokens,
-                "reason": "User-authorized higher-limit retry of a truncated generation",
+                "reason": "Approved higher-limit retry of a truncated generation",
             }
         )
         self.output_token_limit_overrides[operation_id] = max_tokens
@@ -537,7 +546,7 @@ def _request_chat_unlimited(
             response_data["_telemetry"] = telemetry
             return response_data
         if not retryable or index == retries:
-            raise RuntimeError(f"Chat request failed: {error}")
+            raise ChatRequestError(error, attempt_records)
         backoff = min(2**index, 8)
         if log:
             log.append(
