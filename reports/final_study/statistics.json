@@ -1095,7 +1095,8 @@
           -1.9609758835731632,
           -0.2549337478158739
         ],
-        "pairs": 50
+        "pairs": 50,
+        "p_value_adjusted": 0.17898210178982102
       },
       "Gemma E4B|Refine vs. direct|completeness": {
         "simultaneous": [
@@ -1108,7 +1109,8 @@
           9.764767554972671,
           15.975949570636185
         ],
-        "pairs": 50
+        "pairs": 50,
+        "p_value_adjusted": 9.999000099990002e-05
       },
       "Gemma E4B|1 to 2|unsupported_claim_rate": {
         "simultaneous": [
@@ -1121,7 +1123,8 @@
           -0.9240056059151617,
           1.3295574870275033
         ],
-        "pairs": 50
+        "pairs": 50,
+        "p_value_adjusted": 1.0
       },
       "Gemma E4B|1 to 2|completeness": {
         "simultaneous": [
@@ -1134,7 +1137,8 @@
           -1.5142560302320778,
           4.5037677779046446
         ],
-        "pairs": 50
+        "pairs": 50,
+        "p_value_adjusted": 0.9949005099490051
       },
       "Gemma E4B|2 to 4|unsupported_claim_rate": {
         "simultaneous": [
@@ -1147,7 +1151,8 @@
           -0.7792234441681505,
           0.6292348078922787
         ],
-        "pairs": 50
+        "pairs": 50,
+        "p_value_adjusted": 1.0
       },
       "Gemma E4B|2 to 4|completeness": {
         "simultaneous": [
@@ -1160,7 +1165,8 @@
           0.2227378910874389,
           4.55674605459457
         ],
-        "pairs": 50
+        "pairs": 50,
+        "p_value_adjusted": 0.44595540445955406
       },
       "Gemma E4B|4 to 8|unsupported_claim_rate": {
         "simultaneous": [
@@ -1173,7 +1179,8 @@
           -0.7775778734047656,
           0.9215254664500454
         ],
-        "pairs": 50
+        "pairs": 50,
+        "p_value_adjusted": 1.0
       },
       "Gemma E4B|4 to 8|completeness": {
         "simultaneous": [
@@ -1186,7 +1193,8 @@
           -0.36066142812125407,
           4.166419718083765
         ],
-        "pairs": 50
+        "pairs": 50,
+        "p_value_adjusted": 0.8224177582241776
       },
       "Gemma E4B|Refine vs. closest|unsupported_claim_rate": {
         "simultaneous": [
@@ -1199,7 +1207,8 @@
           -1.95841872437095,
           -0.4335134174522156
         ],
-        "pairs": 50
+        "pairs": 50,
+        "p_value_adjusted": 0.031996800319968
       },
       "Gemma E4B|Refine vs. closest|completeness": {
         "simultaneous": [
@@ -1212,7 +1221,8 @@
           6.248035055760086,
           11.59223560736095
         ],
-        "pairs": 50
+        "pairs": 50,
+        "p_value_adjusted": 9.999000099990002e-05
       },
       "Qwen3-4B|Refine vs. direct|unsupported_claim_rate": {
         "simultaneous": [
@@ -1225,7 +1235,8 @@
           -9.074370261642253,
           -4.593129891310671
         ],
-        "pairs": 50
+        "pairs": 50,
+        "p_value_adjusted": 9.999000099990002e-05
       },
       "Qwen3-4B|Refine vs. direct|completeness": {
         "simultaneous": [
@@ -1238,7 +1249,8 @@
           13.903130484864416,
           21.512322967007
         ],
-        "pairs": 50
+        "pairs": 50,
+        "p_value_adjusted": 9.999000099990002e-05
       },
       "Qwen3-4B|1 to 2|unsupported_claim_rate": {
         "simultaneous": [
@@ -1251,7 +1263,8 @@
           -3.2786812297956445,
           0.2391759339347126
         ],
-        "pairs": 50
+        "pairs": 50,
+        "p_value_adjusted": 0.8151184881511849
       },
       "Qwen3-4B|1 to 2|completeness": {
         "simultaneous": [
@@ -1264,7 +1277,8 @@
           -1.8346869754551927,
           2.7714124721673525
         ],
-        "pairs": 50
+        "pairs": 50,
+        "p_value_adjusted": 1.0
       },
       "Qwen3-4B|2 to 4|unsupported_claim_rate": {
         "simultaneous": [
@@ -1277,7 +1291,8 @@
           -0.25606291732786307,
           3.07874226252021
         ],
-        "pairs": 50
+        "pairs": 50,
+        "p_value_adjusted": 0.8136186381361864
       },
       "Qwen3-4B|2 to 4|completeness": {
         "simultaneous": [
@@ -1290,7 +1305,8 @@
           -0.1627897498691668,
           4.205237536357363
         ],
-        "pairs": 50
+        "pairs": 50,
+        "p_value_adjusted": 0.7023297670232976
       },
       "Qwen3-4B|4 to 8|unsupported_claim_rate": {
         "simultaneous": [
@@ -1303,7 +1319,8 @@
           -3.701372326833306,
           -0.6098643884737479
         ],
-        "pairs": 50
+        "pairs": 50,
+        "p_value_adjusted": 0.11348865113488651
       },
       "Qwen3-4B|4 to 8|completeness": {
         "simultaneous": [
@@ -1316,7 +1333,8 @@
           -0.1560628189834981,
           4.753434862087135
         ],
-        "pairs": 50
+        "pairs": 50,
+        "p_value_adjusted": 0.6970302969703029
       },
       "Qwen3-4B|Refine vs. closest|unsupported_claim_rate": {
         "simultaneous": [
@@ -1329,7 +1347,8 @@
           -6.5130314150047575,
           -2.8101994551639096
         ],
-        "pairs": 50
+        "pairs": 50,
+        "p_value_adjusted": 0.00029997000299970003
       },
       "Qwen3-4B|Refine vs. closest|completeness": {
         "simultaneous": [
@@ -1342,7 +1361,8 @@
           8.977432999903153,
           17.365341413243243
         ],
-        "pairs": 50
+        "pairs": 50,
+        "p_value_adjusted": 9.999000099990002e-05
       }
     },
     "Luna": {
@@ -1357,7 +1377,8 @@
           -3.1220533205339613,
           -1.138209863600799
         ],
-        "pairs": 50
+        "pairs": 50,
+        "p_value_adjusted": 0.0012998700129987
       },
       "Gemma E4B|Refine vs. direct|completeness": {
         "simultaneous": [
@@ -1370,7 +1391,8 @@
           10.624865388175582,
           16.31812704718986
         ],
-        "pairs": 50
+        "pairs": 50,
+        "p_value_adjusted": 9.999000099990002e-05
       },
       "Gemma E4B|1 to 2|unsupported_claim_rate": {
         "simultaneous": [
@@ -1383,7 +1405,8 @@
           -1.2053680222568324,
           1.5330991459477998
         ],
-        "pairs": 50
+        "pairs": 50,
+        "p_value_adjusted": 1.0
       },
       "Gemma E4B|1 to 2|completeness": {
         "simultaneous": [
@@ -1396,7 +1419,8 @@
           -2.3486201526055495,
           4.9594906547702635
         ],
-        "pairs": 50
+        "pairs": 50,
+        "p_value_adjusted": 1.0
       },
       "Gemma E4B|2 to 4|unsupported_claim_rate": {
         "simultaneous": [
@@ -1409,7 +1433,8 @@
           -0.8415134333547425,
           0.958384341624581
         ],
-        "pairs": 50
+        "pairs": 50,
+        "p_value_adjusted": 1.0
       },
       "Gemma E4B|2 to 4|completeness": {
         "simultaneous": [
@@ -1422,7 +1447,8 @@
           0.1969649510376296,
           4.191719980093713
         ],
-        "pairs": 50
+        "pairs": 50,
+        "p_value_adjusted": 0.44665533446655337
       },
       "Gemma E4B|4 to 8|unsupported_claim_rate": {
         "simultaneous": [
@@ -1435,7 +1461,8 @@
           -2.14469881440463,
           0.4356045181792353
         ],
-        "pairs": 50
+        "pairs": 50,
+        "p_value_adjusted": 0.9722027797220278
       },
       "Gemma E4B|4 to 8|completeness": {
         "simultaneous": [
@@ -1448,7 +1475,8 @@
           0.3114082819973972,
           3.9616834841821804
         ],
-        "pairs": 50
+        "pairs": 50,
+        "p_value_adjusted": 0.32796720327967205
       },
       "Gemma E4B|Refine vs. closest|unsupported_claim_rate": {
         "simultaneous": [
@@ -1461,7 +1489,8 @@
           -3.4159096834082665,
           -1.1925791014176308
         ],
-        "pairs": 50
+        "pairs": 50,
+        "p_value_adjusted": 0.0013998600139986002
       },
       "Gemma E4B|Refine vs. closest|completeness": {
         "simultaneous": [
@@ -1474,7 +1503,8 @@
           6.8622722101101905,
           13.28834975092648
         ],
-        "pairs": 50
+        "pairs": 50,
+        "p_value_adjusted": 9.999000099990002e-05
       },
       "Qwen3-4B|Refine vs. direct|unsupported_claim_rate": {
         "simultaneous": [
@@ -1487,7 +1517,8 @@
           -10.880658030170181,
           -6.1827840748367615
         ],
-        "pairs": 50
+        "pairs": 50,
+        "p_value_adjusted": 9.999000099990002e-05
       },
       "Qwen3-4B|Refine vs. direct|completeness": {
         "simultaneous": [
@@ -1500,7 +1531,8 @@
           13.83631090403835,
           22.0356531052188
         ],
-        "pairs": 50
+        "pairs": 50,
+        "p_value_adjusted": 9.999000099990002e-05
       },
       "Qwen3-4B|1 to 2|unsupported_claim_rate": {
         "simultaneous": [
@@ -1513,7 +1545,8 @@
           -2.802581024362477,
           0.3977770581452605
         ],
-        "pairs": 50
+        "pairs": 50,
+        "p_value_adjusted": 0.8846115388461154
       },
       "Qwen3-4B|1 to 2|completeness": {
         "simultaneous": [
@@ -1526,7 +1559,8 @@
           -0.5159247246524492,
           3.542790127855568
         ],
-        "pairs": 50
+        "pairs": 50,
+        "p_value_adjusted": 0.8959104089591041
       },
       "Qwen3-4B|2 to 4|unsupported_claim_rate": {
         "simultaneous": [
@@ -1539,7 +1573,8 @@
           -1.2212327244393384,
           1.7916128526917636
         ],
-        "pairs": 50
+        "pairs": 50,
+        "p_value_adjusted": 1.0
       },
       "Qwen3-4B|2 to 4|completeness": {
         "simultaneous": [
@@ -1552,7 +1587,8 @@
           -1.261741956370836,
           3.1710995636007575
         ],
-        "pairs": 50
+        "pairs": 50,
+        "p_value_adjusted": 0.9991000899910009
       },
       "Qwen3-4B|4 to 8|unsupported_claim_rate": {
         "simultaneous": [
@@ -1565,7 +1601,8 @@
           -2.933316443173756,
           0.687386645382836
         ],
-        "pairs": 50
+        "pairs": 50,
+        "p_value_adjusted": 0.9843015698430156
       },
       "Qwen3-4B|4 to 8|completeness": {
         "simultaneous": [
@@ -1578,7 +1615,8 @@
           0.7856192197388876,
           5.5464712044178
         ],
-        "pairs": 50
+        "pairs": 50,
+        "p_value_adjusted": 0.1454854514548545
       },
       "Qwen3-4B|Refine vs. closest|unsupported_claim_rate": {
         "simultaneous": [
@@ -1591,7 +1629,8 @@
           -8.79041386580414,
           -4.287014799940178
         ],
-        "pairs": 50
+        "pairs": 50,
+        "p_value_adjusted": 9.999000099990002e-05
       },
       "Qwen3-4B|Refine vs. closest|completeness": {
         "simultaneous": [
@@ -1604,8 +1643,235 @@
           8.161772300571297,
           16.390220692871978
         ],
-        "pairs": 50
+        "pairs": 50,
+        "p_value_adjusted": 9.999000099990002e-05
       }
+    }
+  },
+  "rq1_vs_direct": {
+    "Gemma E4B|refinement|unsupported_claim_rate": {
+      "simultaneous": [
+        -1.0966759141335918,
+        -2.346022462394741,
+        0.15267063412755766
+      ],
+      "pointwise": [
+        -1.0966759141335918,
+        -1.9609758835731632,
+        -0.2549337478158739
+      ],
+      "pairs": 50,
+      "p_value_adjusted": 0.1294870512948705
+    },
+    "Gemma E4B|best_of_n_n2|unsupported_claim_rate": {
+      "simultaneous": [
+        0.16310732996554828,
+        -1.5093766245271212,
+        1.8355912844582178
+      ],
+      "pointwise": [
+        0.16310732996554828,
+        -0.9240056059151617,
+        1.3295574870275033
+      ],
+      "pairs": 50,
+      "p_value_adjusted": 1.0
+    },
+    "Gemma E4B|best_of_n_n4|unsupported_claim_rate": {
+      "simultaneous": [
+        0.12612349462459585,
+        -1.116290633722131,
+        1.3685376229713229
+      ],
+      "pointwise": [
+        0.12612349462459585,
+        -0.7083860887398932,
+        0.9983261244462618
+      ],
+      "pairs": 50,
+      "p_value_adjusted": 1.0
+    },
+    "Gemma E4B|best_of_n_n8|unsupported_claim_rate": {
+      "simultaneous": [
+        0.1439450498725436,
+        -1.2680158640711368,
+        1.555905963816224
+      ],
+      "pointwise": [
+        0.1439450498725436,
+        -0.8344358569200584,
+        1.0769323111155333
+      ],
+      "pairs": 50,
+      "p_value_adjusted": 1.0
+    },
+    "Gemma E4B|refinement|completeness": {
+      "simultaneous": [
+        12.834209971177009,
+        8.238590975823202,
+        17.429828966530813
+      ],
+      "pointwise": [
+        12.834209971177009,
+        9.764767554972671,
+        15.975949570636185
+      ],
+      "pairs": 50,
+      "p_value_adjusted": 9.999000099990002e-05
+    },
+    "Gemma E4B|best_of_n_n2|completeness": {
+      "simultaneous": [
+        1.5852712780593647,
+        -2.8265635411346706,
+        5.9971060972534
+      ],
+      "pointwise": [
+        1.5852712780593647,
+        -1.5142560302320778,
+        4.5037677779046446
+      ],
+      "pairs": 50,
+      "p_value_adjusted": 0.9771022897710229
+    },
+    "Gemma E4B|best_of_n_n4|completeness": {
+      "simultaneous": [
+        3.9211203028611146,
+        -0.963874653637331,
+        8.80611525935956
+      ],
+      "pointwise": [
+        3.9211203028611146,
+        0.546613568281604,
+        7.188534905220097
+      ],
+      "pairs": 50,
+      "p_value_adjusted": 0.21797820217978203
+    },
+    "Gemma E4B|best_of_n_n8|completeness": {
+      "simultaneous": [
+        5.755805155436273,
+        0.6674966563195985,
+        10.844113654552949
+      ],
+      "pointwise": [
+        5.755805155436273,
+        2.3147132103443164,
+        9.283251023261897
+      ],
+      "pairs": 50,
+      "p_value_adjusted": 0.014298570142985701
+    },
+    "Qwen3-4B|refinement|unsupported_claim_rate": {
+      "simultaneous": [
+        -6.797217080334737,
+        -10.06880401530796,
+        -3.5256301453615144
+      ],
+      "pointwise": [
+        -6.797217080334737,
+        -9.074370261642253,
+        -4.593129891310671
+      ],
+      "pairs": 50,
+      "p_value_adjusted": 9.999000099990002e-05
+    },
+    "Qwen3-4B|best_of_n_n2|unsupported_claim_rate": {
+      "simultaneous": [
+        -1.4402586699548037,
+        -4.018263155507382,
+        1.1377458155977753
+      ],
+      "pointwise": [
+        -1.4402586699548037,
+        -3.2786812297956445,
+        0.2391759339347126
+      ],
+      "pairs": 50,
+      "p_value_adjusted": 0.6916308369163083
+    },
+    "Qwen3-4B|best_of_n_n4|unsupported_claim_rate": {
+      "simultaneous": [
+        -0.06665562831242622,
+        -3.0964313951405646,
+        2.9631201385157118
+      ],
+      "pointwise": [
+        -0.06665562831242622,
+        -2.142408912317369,
+        1.9791592224384613
+      ],
+      "pairs": 50,
+      "p_value_adjusted": 1.0
+    },
+    "Qwen3-4B|best_of_n_n8|unsupported_claim_rate": {
+      "simultaneous": [
+        -2.1901130297355644,
+        -5.61684032687719,
+        1.2366142674060612
+      ],
+      "pointwise": [
+        -2.1901130297355644,
+        -4.5272033106109015,
+        0.16001188013297588
+      ],
+      "pairs": 50,
+      "p_value_adjusted": 0.5184481551844815
+    },
+    "Qwen3-4B|refinement|completeness": {
+      "simultaneous": [
+        17.647352529133183,
+        12.130030809643323,
+        23.164674248623044
+      ],
+      "pointwise": [
+        17.647352529133183,
+        13.903130484864416,
+        21.512322967007
+      ],
+      "pairs": 50,
+      "p_value_adjusted": 9.999000099990002e-05
+    },
+    "Qwen3-4B|best_of_n_n2|completeness": {
+      "simultaneous": [
+        0.42607176086746934,
+        -2.9472680445633657,
+        3.7994115662983043
+      ],
+      "pointwise": [
+        0.42607176086746934,
+        -1.8346869754551927,
+        2.7714124721673525
+      ],
+      "pairs": 50,
+      "p_value_adjusted": 1.0
+    },
+    "Qwen3-4B|best_of_n_n4|completeness": {
+      "simultaneous": [
+        2.418324208673424,
+        -1.6138750789099103,
+        6.450523496256759
+      ],
+      "pointwise": [
+        2.418324208673424,
+        -0.31649714912853893,
+        5.16172081759825
+      ],
+      "pairs": 50,
+      "p_value_adjusted": 0.6042395760423958
+    },
+    "Qwen3-4B|best_of_n_n8|completeness": {
+      "simultaneous": [
+        4.6483105299886125,
+        0.020283580504036003,
+        9.276337479473188
+      ],
+      "pointwise": [
+        4.6483105299886125,
+        1.5173597178239435,
+        7.846141323739488
+      ],
+      "pairs": 50,
+      "p_value_adjusted": 0.048295170482951705
     }
   },
   "rq2_quality": {
@@ -1621,7 +1887,8 @@
           -1.847286525708739,
           2.7139300328706897
         ],
-        "pairs": 50
+        "pairs": 50,
+        "p_value_adjusted": 1.0
       },
       "direct|completeness": {
         "simultaneous": [
@@ -1634,7 +1901,8 @@
           -2.980323044059756,
           3.4874434773852045
         ],
-        "pairs": 50
+        "pairs": 50,
+        "p_value_adjusted": 1.0
       },
       "refinement|unsupported_claim_rate": {
         "simultaneous": [
@@ -1647,7 +1915,8 @@
           -0.7351668004155631,
           2.7029846440337044
         ],
-        "pairs": 50
+        "pairs": 50,
+        "p_value_adjusted": 0.95000499950005
       },
       "refinement|completeness": {
         "simultaneous": [
@@ -1660,7 +1929,8 @@
           -3.869185263226249,
           2.640079207590512
         ],
-        "pairs": 50
+        "pairs": 50,
+        "p_value_adjusted": 1.0
       },
       "best_of_n_n2|unsupported_claim_rate": {
         "simultaneous": [
@@ -1673,7 +1943,8 @@
           -1.822089729100793,
           2.3087399671463844
         ],
-        "pairs": 50
+        "pairs": 50,
+        "p_value_adjusted": 1.0
       },
       "best_of_n_n2|completeness": {
         "simultaneous": [
@@ -1686,7 +1957,8 @@
           -1.5125421449835115,
           4.5686420621422315
         ],
-        "pairs": 50
+        "pairs": 50,
+        "p_value_adjusted": 0.9716028397160283
       },
       "best_of_n_n4|unsupported_claim_rate": {
         "simultaneous": [
@@ -1699,7 +1971,8 @@
           -3.954513915847068,
           -0.3641717532267644
         ],
-        "pairs": 50
+        "pairs": 50,
+        "p_value_adjusted": 0.18318168183181682
       },
       "best_of_n_n4|completeness": {
         "simultaneous": [
@@ -1712,7 +1985,8 @@
           -2.814005305903955,
           1.3738478202835327
         ],
-        "pairs": 50
+        "pairs": 50,
+        "p_value_adjusted": 0.9969003099690031
       },
       "best_of_n_n8|unsupported_claim_rate": {
         "simultaneous": [
@@ -1725,7 +1999,8 @@
           -1.6995635705344239,
           1.9536617768552704
         ],
-        "pairs": 50
+        "pairs": 50,
+        "p_value_adjusted": 1.0
       },
       "best_of_n_n8|completeness": {
         "simultaneous": [
@@ -1738,7 +2013,8 @@
           -2.7567784103266475,
           2.150667654019649
         ],
-        "pairs": 50
+        "pairs": 50,
+        "p_value_adjusted": 1.0
       }
     },
     "Luna": {
@@ -1753,7 +2029,8 @@
           -1.3117801358179013,
           3.2486353400151797
         ],
-        "pairs": 50
+        "pairs": 50,
+        "p_value_adjusted": 0.9865013498650135
       },
       "direct|completeness": {
         "simultaneous": [
@@ -1766,7 +2043,8 @@
           -3.435668641406489,
           2.6604736316794915
         ],
-        "pairs": 50
+        "pairs": 50,
+        "p_value_adjusted": 1.0
       },
       "refinement|unsupported_claim_rate": {
         "simultaneous": [
@@ -1779,7 +2057,8 @@
           -0.9002638891544675,
           3.604145809119096
         ],
-        "pairs": 50
+        "pairs": 50,
+        "p_value_adjusted": 0.930906909309069
       },
       "refinement|completeness": {
         "simultaneous": [
@@ -1792,7 +2071,8 @@
           -2.3116679298983267,
           3.6053471811462976
         ],
-        "pairs": 50
+        "pairs": 50,
+        "p_value_adjusted": 1.0
       },
       "best_of_n_n2|unsupported_claim_rate": {
         "simultaneous": [
@@ -1805,7 +2085,8 @@
           -3.0262009284750584,
           1.4772806982182412
         ],
-        "pairs": 50
+        "pairs": 50,
+        "p_value_adjusted": 0.9987001299870013
       },
       "best_of_n_n2|completeness": {
         "simultaneous": [
@@ -1818,7 +2099,8 @@
           -3.014760987308034,
           3.327952460213671
         ],
-        "pairs": 50
+        "pairs": 50,
+        "p_value_adjusted": 1.0
       },
       "best_of_n_n4|unsupported_claim_rate": {
         "simultaneous": [
@@ -1831,7 +2113,8 @@
           -3.3906314720540514,
           0.6637544181086054
         ],
-        "pairs": 50
+        "pairs": 50,
+        "p_value_adjusted": 0.8757124287571243
       },
       "best_of_n_n4|completeness": {
         "simultaneous": [
@@ -1844,7 +2127,8 @@
           -2.7288126846733927,
           2.271503092832778
         ],
-        "pairs": 50
+        "pairs": 50,
+        "p_value_adjusted": 1.0
       },
       "best_of_n_n8|unsupported_claim_rate": {
         "simultaneous": [
@@ -1857,7 +2141,8 @@
           -3.5743164083301333,
           1.2717014200627317
         ],
-        "pairs": 50
+        "pairs": 50,
+        "p_value_adjusted": 0.9858014198580142
       },
       "best_of_n_n8|completeness": {
         "simultaneous": [
@@ -1870,7 +2155,8 @@
           -4.945641586401075,
           -1.0520818674326833
         ],
-        "pairs": 50
+        "pairs": 50,
+        "p_value_adjusted": 0.020497950204979503
       }
     }
   },
@@ -1886,7 +2172,8 @@
         0.7853636258369365,
         1.6945616717518437
       ],
-      "pairs": 364
+      "pairs": 364,
+      "p_value_adjusted": 0.0004999500049995
     },
     "direct|cost|0.5": {
       "simultaneous": [
@@ -1899,7 +2186,8 @@
         0.0110504406301296,
         0.014608767531625188
       ],
-      "pairs": 364
+      "pairs": 364,
+      "p_value_adjusted": 9.999000099990002e-05
     },
     "direct|cost|1.0": {
       "simultaneous": [
@@ -1912,7 +2200,8 @@
         0.0221008812602592,
         0.029217535063250376
       ],
-      "pairs": 364
+      "pairs": 364,
+      "p_value_adjusted": 9.999000099990002e-05
     },
     "direct|cost|2.0": {
       "simultaneous": [
@@ -1925,7 +2214,8 @@
         0.0442017625205184,
         0.05843507012650075
       ],
-      "pairs": 364
+      "pairs": 364,
+      "p_value_adjusted": 9.999000099990002e-05
     },
     "refinement|latency": {
       "simultaneous": [
@@ -1938,7 +2228,8 @@
         -3.086282328015086,
         -1.2300786637638785
       ],
-      "pairs": 364
+      "pairs": 364,
+      "p_value_adjusted": 0.0010998900109989002
     },
     "refinement|cost|0.5": {
       "simultaneous": [
@@ -1951,7 +2242,8 @@
         -0.010404128893526756,
         0.01456311017192193
       ],
-      "pairs": 364
+      "pairs": 364,
+      "p_value_adjusted": 0.9999000099990001
     },
     "refinement|cost|1.0": {
       "simultaneous": [
@@ -1964,7 +2256,8 @@
         -0.010014798715916366,
         0.018779362982556183
       ],
-      "pairs": 364
+      "pairs": 364,
+      "p_value_adjusted": 0.9968003199680032
     },
     "refinement|cost|2.0": {
       "simultaneous": [
@@ -1977,7 +2270,8 @@
         -0.0097273665574413,
         0.02827382868724751
       ],
-      "pairs": 364
+      "pairs": 364,
+      "p_value_adjusted": 0.9452054794520548
     },
     "best_of_n_n2|latency": {
       "simultaneous": [
@@ -1990,7 +2284,8 @@
         0.3747683921306892,
         1.2984834120476318
       ],
-      "pairs": 364
+      "pairs": 364,
+      "p_value_adjusted": 0.009599040095990401
     },
     "best_of_n_n2|cost|0.5": {
       "simultaneous": [
@@ -2003,7 +2298,8 @@
         0.012273964066714105,
         0.016781061661240125
       ],
-      "pairs": 364
+      "pairs": 364,
+      "p_value_adjusted": 9.999000099990002e-05
     },
     "best_of_n_n2|cost|1.0": {
       "simultaneous": [
@@ -2016,7 +2312,8 @@
         0.02526191658915303,
         0.03336469139234963
       ],
-      "pairs": 364
+      "pairs": 364,
+      "p_value_adjusted": 9.999000099990002e-05
     },
     "best_of_n_n2|cost|2.0": {
       "simultaneous": [
@@ -2029,7 +2326,8 @@
         0.051160838483852195,
         0.0664706324126809
       ],
-      "pairs": 364
+      "pairs": 364,
+      "p_value_adjusted": 9.999000099990002e-05
     },
     "best_of_n_n4|latency": {
       "simultaneous": [
@@ -2042,7 +2340,8 @@
         0.8549874476438696,
         1.737190365730146
       ],
-      "pairs": 364
+      "pairs": 364,
+      "p_value_adjusted": 0.0004999500049995
     },
     "best_of_n_n4|cost|0.5": {
       "simultaneous": [
@@ -2055,7 +2354,8 @@
         0.016037377230997678,
         0.021325856655778273
       ],
-      "pairs": 364
+      "pairs": 364,
+      "p_value_adjusted": 9.999000099990002e-05
     },
     "best_of_n_n4|cost|1.0": {
       "simultaneous": [
@@ -2068,7 +2368,8 @@
         0.0330286760757503,
         0.041990349901933774
       ],
-      "pairs": 364
+      "pairs": 364,
+      "p_value_adjusted": 9.999000099990002e-05
     },
     "best_of_n_n4|cost|2.0": {
       "simultaneous": [
@@ -2081,7 +2382,8 @@
         0.06685250638048423,
         0.08338499201845025
       ],
-      "pairs": 364
+      "pairs": 364,
+      "p_value_adjusted": 9.999000099990002e-05
     },
     "best_of_n_n8|latency": {
       "simultaneous": [
@@ -2094,7 +2396,8 @@
         0.7378991066827696,
         4.702173523455377
       ],
-      "pairs": 364
+      "pairs": 364,
+      "p_value_adjusted": 0.26217378262173785
     },
     "best_of_n_n8|cost|0.5": {
       "simultaneous": [
@@ -2107,7 +2410,8 @@
         0.023684919120676422,
         0.035276531531638754
       ],
-      "pairs": 364
+      "pairs": 364,
+      "p_value_adjusted": 9.999000099990002e-05
     },
     "best_of_n_n8|cost|1.0": {
       "simultaneous": [
@@ -2120,7 +2424,8 @@
         0.04847169782345612,
         0.06401187726614073
       ],
-      "pairs": 364
+      "pairs": 364,
+      "p_value_adjusted": 9.999000099990002e-05
     },
     "best_of_n_n8|cost|2.0": {
       "simultaneous": [
@@ -2133,7 +2438,8 @@
         0.09773103667920302,
         0.12194401406776471
       ],
-      "pairs": 364
+      "pairs": 364,
+      "p_value_adjusted": 9.999000099990002e-05
     }
   },
   "rq2_median_latency": {
@@ -2175,7 +2481,8 @@
         -0.6378141882899492,
         0.4606134500745568
       ],
-      "pairs": 364
+      "pairs": 364,
+      "p_value_adjusted": 1.0
     },
     "direct|rouge2": {
       "simultaneous": [
@@ -2188,7 +2495,8 @@
         -0.44999714178059325,
         0.3728999258539861
       ],
-      "pairs": 364
+      "pairs": 364,
+      "p_value_adjusted": 1.0
     },
     "direct|rougeL": {
       "simultaneous": [
@@ -2201,7 +2509,8 @@
         -0.3423541227697234,
         0.5843680085437423
       ],
-      "pairs": 364
+      "pairs": 364,
+      "p_value_adjusted": 1.0
     },
     "direct|bertscore_f1": {
       "simultaneous": [
@@ -2214,7 +2523,8 @@
         -0.1313299625640916,
         0.06299498908367582
       ],
-      "pairs": 364
+      "pairs": 364,
+      "p_value_adjusted": 0.9999000099990001
     },
     "direct|entity_f1": {
       "simultaneous": [
@@ -2227,7 +2537,8 @@
         -1.1760284244584258,
         1.2250605189362858
       ],
-      "pairs": 364
+      "pairs": 364,
+      "p_value_adjusted": 1.0
     },
     "refinement|rouge1": {
       "simultaneous": [
@@ -2240,7 +2551,8 @@
         -0.9326806527533592,
         0.029374111002673186
       ],
-      "pairs": 364
+      "pairs": 364,
+      "p_value_adjusted": 0.6754324567543246
     },
     "refinement|rouge2": {
       "simultaneous": [
@@ -2253,7 +2565,8 @@
         -0.43807133928312025,
         0.2866302826854818
       ],
-      "pairs": 364
+      "pairs": 364,
+      "p_value_adjusted": 1.0
     },
     "refinement|rougeL": {
       "simultaneous": [
@@ -2266,7 +2579,8 @@
         -0.4349208943840811,
         0.43674863096483435
       ],
-      "pairs": 364
+      "pairs": 364,
+      "p_value_adjusted": 1.0
     },
     "refinement|bertscore_f1": {
       "simultaneous": [
@@ -2279,7 +2593,8 @@
         -0.15275804816310068,
         0.03556340717682848
       ],
-      "pairs": 364
+      "pairs": 364,
+      "p_value_adjusted": 0.9835016498350165
     },
     "refinement|entity_f1": {
       "simultaneous": [
@@ -2292,7 +2607,8 @@
         -1.1305998340267294,
         0.8700866484239522
       ],
-      "pairs": 364
+      "pairs": 364,
+      "p_value_adjusted": 1.0
     },
     "best_of_n_n2|rouge1": {
       "simultaneous": [
@@ -2305,7 +2621,8 @@
         -0.645873775272154,
         0.29080134171779914
       ],
-      "pairs": 364
+      "pairs": 364,
+      "p_value_adjusted": 0.9997000299970003
     },
     "best_of_n_n2|rouge2": {
       "simultaneous": [
@@ -2318,7 +2635,8 @@
         -0.5358516776938946,
         0.2111760932704883
       ],
-      "pairs": 364
+      "pairs": 364,
+      "p_value_adjusted": 0.999000099990001
     },
     "best_of_n_n2|rougeL": {
       "simultaneous": [
@@ -2331,7 +2649,8 @@
         -0.4455306089767036,
         0.3933775650105865
       ],
-      "pairs": 364
+      "pairs": 364,
+      "p_value_adjusted": 1.0
     },
     "best_of_n_n2|bertscore_f1": {
       "simultaneous": [
@@ -2344,7 +2663,8 @@
         -0.1146316669379334,
         0.05927652285148332
       ],
-      "pairs": 364
+      "pairs": 364,
+      "p_value_adjusted": 0.9999000099990001
     },
     "best_of_n_n2|entity_f1": {
       "simultaneous": [
@@ -2357,7 +2677,8 @@
         -1.741909710749674,
         0.5803525691486711
       ],
-      "pairs": 364
+      "pairs": 364,
+      "p_value_adjusted": 0.9973002699730027
     },
     "best_of_n_n4|rouge1": {
       "simultaneous": [
@@ -2370,7 +2691,8 @@
         -0.26513892215741003,
         0.6658746476199244
       ],
-      "pairs": 364
+      "pairs": 364,
+      "p_value_adjusted": 0.9997000299970003
     },
     "best_of_n_n4|rouge2": {
       "simultaneous": [
@@ -2383,7 +2705,8 @@
         -0.3589107345237977,
         0.4037332126928806
       ],
-      "pairs": 364
+      "pairs": 364,
+      "p_value_adjusted": 1.0
     },
     "best_of_n_n4|rougeL": {
       "simultaneous": [
@@ -2396,7 +2719,8 @@
         -0.2832089025025593,
         0.5214428082211725
       ],
-      "pairs": 364
+      "pairs": 364,
+      "p_value_adjusted": 1.0
     },
     "best_of_n_n4|bertscore_f1": {
       "simultaneous": [
@@ -2409,7 +2733,8 @@
         -0.07596899175433772,
         0.10079103465761828
       ],
-      "pairs": 364
+      "pairs": 364,
+      "p_value_adjusted": 1.0
     },
     "best_of_n_n4|entity_f1": {
       "simultaneous": [
@@ -2422,7 +2747,8 @@
         -2.314220171775249,
         -0.22779862495312625
       ],
-      "pairs": 364
+      "pairs": 364,
+      "p_value_adjusted": 0.2625737426257374
     },
     "best_of_n_n8|rouge1": {
       "simultaneous": [
@@ -2435,7 +2761,8 @@
         -0.35794166170791936,
         0.60265153738682
       ],
-      "pairs": 364
+      "pairs": 364,
+      "p_value_adjusted": 1.0
     },
     "best_of_n_n8|rouge2": {
       "simultaneous": [
@@ -2448,7 +2775,8 @@
         -0.3799356186738414,
         0.4050158423206682
       ],
-      "pairs": 364
+      "pairs": 364,
+      "p_value_adjusted": 1.0
     },
     "best_of_n_n8|rougeL": {
       "simultaneous": [
@@ -2461,7 +2789,8 @@
         -0.5715547685319503,
         0.19396659792124887
       ],
-      "pairs": 364
+      "pairs": 364,
+      "p_value_adjusted": 0.9981001899810019
     },
     "best_of_n_n8|bertscore_f1": {
       "simultaneous": [
@@ -2474,7 +2803,8 @@
         -0.029370135123325158,
         0.14733563583299705
       ],
-      "pairs": 364
+      "pairs": 364,
+      "p_value_adjusted": 0.9685031496850315
     },
     "best_of_n_n8|entity_f1": {
       "simultaneous": [
@@ -2487,7 +2817,8 @@
         -2.249940815520973,
         -0.12596045556703594
       ],
-      "pairs": 364
+      "pairs": 364,
+      "p_value_adjusted": 0.41415858414158585
     }
   },
   "unavailable_base_scores": 0,
@@ -2722,88 +3053,6 @@
               1.0
             ]
           }
-        }
-      }
-    },
-    "repeats": {
-      "DeepSeek": {
-        "claim": {
-          "agreement": [
-            0.9909692956050572,
-            0.9884710403513588,
-            0.9940019993335555
-          ],
-          "kappa": [
-            0.9419520332514784,
-            0.932627164542671,
-            0.9560124752652622
-          ],
-          "labels": 3322
-        },
-        "fact": {
-          "agreement": [
-            0.9734130940511798,
-            0.9715016441359152,
-            0.9750076196281622
-          ],
-          "kappa": [
-            0.939364154875314,
-            0.9302963346173673,
-            0.9428274795051165
-          ],
-          "labels": 3009
-        },
-        "scores": {
-          "unsupported_claim_rate": [
-            0.9653651525752741,
-            0.9520987767782599,
-            0.972889583058384
-          ],
-          "completeness": [
-            0.9793929213232404,
-            0.9490432373998439,
-            0.9796144551885478
-          ]
-        }
-      },
-      "Luna": {
-        "claim": {
-          "agreement": [
-            0.979530403371463,
-            0.9769420807027175,
-            0.9826724425191603
-          ],
-          "kappa": [
-            0.9038406936873854,
-            0.8928630838577204,
-            0.9160645873031791
-          ],
-          "labels": 3322
-        },
-        "fact": {
-          "agreement": [
-            0.9647723496178132,
-            0.9627174813587407,
-            0.9678765123070505
-          ],
-          "kappa": [
-            0.9341953405232367,
-            0.9319192473815097,
-            0.9366942371706098
-          ],
-          "labels": 3009
-        },
-        "scores": {
-          "unsupported_claim_rate": [
-            0.9655056087983489,
-            0.944402496188633,
-            0.9764069104820075
-          ],
-          "completeness": [
-            0.991364261910008,
-            0.982948676987879,
-            0.991364261910008
-          ]
         }
       }
     },

@@ -15,6 +15,9 @@ from scipy.stats import rankdata
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
+from matplotlib.lines import Line2D  # noqa: E402
+from matplotlib.patches import Patch  # noqa: E402
+from matplotlib.ticker import MaxNLocator  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 PAPER = ROOT / "final_paper"
@@ -22,7 +25,7 @@ REPORT = ROOT / "reports/final_study"
 RUN = ROOT / "data/runs/qwen4_decoding_study_v1"
 DATA = RUN / "evaluation"
 METHODS = ("direct", "refinement", "best_of_n_n2", "best_of_n_n4", "best_of_n_n8")
-LABELS = ("Direct", "Refine", "BoN-2", "BoN-4", "BoN-8")
+LABELS = ("Direct", "Refine", "Best-of-2", "Best-of-4", "Best-of-8")
 MODELS = {
     "google/gemma-4-E2B-it": "Gemma E2B",
     "google/gemma-4-E4B-it": "Gemma E4B",
@@ -92,7 +95,7 @@ def number(value):
 class Cohort:
     """A fixed ordered set of conversations with shared within-dataset draws."""
 
-    def __init__(self, dataset_by_id, draws=BOOT):
+    def __init__(self, dataset_by_id):
         self.ids = [i for ds in DATASETS for i in sorted(dataset_by_id) if dataset_by_id[i] == ds]
         self.groups = [
             np.array([k for k, i in enumerate(self.ids) if dataset_by_id[i] == ds], dtype=int)
@@ -100,7 +103,7 @@ class Cohort:
         ]
         self.groups = [g for g in self.groups if len(g)]
         rng = np.random.default_rng(SEED)
-        self.draws = [rng.choice(g, size=(draws, len(g))) for g in self.groups]
+        self.draws = [rng.choice(g, size=(BOOT, len(g))) for g in self.groups]
 
     def actual(self, values):
         return np.mean([np.nanmean(values[g], axis=0) for g in self.groups], axis=0)
@@ -115,20 +118,32 @@ def interval(point, replicates):
 
 
 def simultaneous(cohort, differences):
-    """Single-step max standardized deviation bootstrap intervals per named family."""
+    """Bootstrap intervals and two-sided single-step adjusted p-values."""
     data = np.column_stack(list(differences.values()))
     effects, draws = cohort.actual(data), cohort.sampled(data)
     se = draws.std(axis=0, ddof=1)
     standardized = np.divide(draws - effects, se, out=np.zeros_like(draws), where=se > 0)
-    critical = np.quantile(np.max(np.abs(standardized), axis=1), 0.95)
-    return {
-        name: {
-            "simultaneous": [float(d), float(d - critical * s), float(d + critical * s)],
-            "pointwise": interval(d, draws[:, k]),
+    max_deviations = np.max(np.abs(standardized), axis=1)
+    critical = np.quantile(max_deviations, 0.95)
+
+    results = {}
+    for k, (name, effect, error) in enumerate(zip(differences, effects, se, strict=True)):
+        p_value = None
+        if error > 0:
+            statistic = abs(effect) / error
+            exceedances = np.count_nonzero(max_deviations >= statistic)
+            p_value = (exceedances + 1) / (len(max_deviations) + 1)
+        results[name] = {
+            "simultaneous": [
+                float(effect),
+                float(effect - critical * error),
+                float(effect + critical * error),
+            ],
+            "pointwise": interval(effect, draws[:, k]),
             "pairs": int(np.isfinite(data[:, k]).sum()),
+            "p_value_adjusted": p_value,
         }
-        for k, (name, d, s) in enumerate(zip(differences, effects, se, strict=True))
-    }
+    return results
 
 
 def rho(x, y):
@@ -174,17 +189,16 @@ def load():
     score_path = DATA / "judge_scores.json.examples.jsonl"
     judgments = {}
     for row in jsonl(score_path):
-        if row["judge_model"] not in JUDGES:
+        if row["judge_model"] not in JUDGES or row["repeat"] != 1:
             continue
         k = (
             JUDGES[row["judge_model"]],
-            row["repeat"],
             row["example_id"],
             key(row, "model_under_test"),
         )
         assert k not in judgments
         judgments[k] = {f: number(row[f]) for f in ENDPOINTS}
-    assert len(judgments) == len(JUDGES) * 935
+    assert len(judgments) == len(JUDGES) * 850
     return audit, references, datasets, aci_test, judgments
 
 
@@ -200,6 +214,17 @@ def symbol(key_tuple):
 def format_interval(row, digits=2, multiplier=1):
     point, lo, hi = [multiplier * value for value in row]
     return f"{point:.{digits}f} [{lo:.{digits}f}, {hi:.{digits}f}]"
+
+
+def bold_best_estimates(rows, start_column, choose_by_column):
+    """Bold best values at displayed precision, leaving interval bounds plain."""
+    for column, choose in enumerate(choose_by_column, start=start_column):
+        parts = [row[column].partition(" ") for row in rows]
+        estimates = [float(estimate) for estimate, _, _ in parts]
+        best = choose(estimates)
+        for row, value, (estimate, separator, suffix) in zip(rows, estimates, parts, strict=True):
+            if value == best:
+                row[column] = rf"\textbf{{{estimate}}}{separator}{suffix}"
 
 
 def table(name, align, header, rows, group_headers=()):
@@ -226,14 +251,14 @@ def table(name, align, header, rows, group_headers=()):
 
 def compilation_summary(audit, references, datasets, aci_test, judgments):
     eval_cohort = Cohort(datasets)
-    judge_ids = {i for _, repeat, i, _ in judgments if repeat == 1}
+    judge_ids = {i for _, i, _ in judgments}
     qc = Cohort({i: datasets[i] for i in judge_ids})
     assert tuple(map(len, qc.groups)) == (20, 10, 20)
     configs = sorted(
         {cfg for _, cfg in references},
         key=lambda c: (c[0], c[2] != "standard", METHODS.index(c[1])),
     )
-    assert len(configs) == 17 and len(judgments) == len(JUDGES) * (50 + 5) * len(configs)
+    assert len(configs) == 17 and len(judgments) == len(JUDGES) * len(qc.ids) * len(configs)
     ref, judges, cost, times = {}, {}, {}, {}
     missing = 0
     for cfg in configs:
@@ -256,7 +281,7 @@ def compilation_summary(audit, references, datasets, aci_test, judgments):
         for judge in JUDGES.values():
             judges[keys][judge] = {}
             for metric in ENDPOINTS:
-                v = values((judge, 1), judgments, qc.ids, cfg, metric)
+                v = values((judge,), judgments, qc.ids, cfg, metric)
                 missing += int(np.isnan(v).sum())
                 judges[keys][judge][metric] = interval(qc.actual(v), qc.sampled(v))
 
@@ -283,7 +308,7 @@ def compilation_summary(audit, references, datasets, aci_test, judgments):
                 for metric in ENDPOINTS:
                     first, second = (
                         values(
-                            (judge, 1), judgments, qc.ids, condition(model, METHODS[index]), metric
+                            (judge,), judgments, qc.ids, condition(model, METHODS[index]), metric
                         )
                         for index in (a, b)
                     )
@@ -291,14 +316,19 @@ def compilation_summary(audit, references, datasets, aci_test, judgments):
         for method in METHODS:
             for metric in ENDPOINTS:
                 spec, base = (
-                    values(
-                        (judge, 1), judgments, qc.ids, condition("Qwen3-4B", method, mode), metric
-                    )
+                    values((judge,), judgments, qc.ids, condition("Qwen3-4B", method, mode), metric)
                     for mode in ("eagle3", "standard")
                 )
                 rq2[f"{method}|{metric}"] = 100 * (spec - base)
         contrasts[judge] = simultaneous(qc, family)
         paired[judge] = simultaneous(qc, rq2)
+
+    scaling = {}
+    for model, metric in it.product(FAMILIES, ENDPOINTS):
+        base = values(("DeepSeek",), judgments, qc.ids, condition(model, "direct"), metric)
+        for method in METHODS[1:]:
+            score = values(("DeepSeek",), judgments, qc.ids, condition(model, method), metric)
+            scaling[f"{model}|{method}|{metric}"] = 100 * (score - base)
 
     resources, ref_effects, median_latency_effects = {}, {}, {}
     paired_cases = np.concatenate(eval_cohort.draws, axis=1)
@@ -356,7 +386,7 @@ def compilation_summary(audit, references, datasets, aci_test, judgments):
             for judge, metric in it.product(JUDGES.values(), ENDPOINTS):
                 both = [i for i in ids if i in judge_ids]
                 item[f"{judge}_{metric}"] = float(
-                    np.nanmean(values((judge, 1), judgments, both, cfg, metric))
+                    np.nanmean(values((judge,), judgments, both, cfg, metric))
                 )
             per_dataset.append(item)
     with (REPORT / "by_dataset.csv").open("w", newline="", encoding="utf-8") as f:
@@ -373,6 +403,7 @@ def compilation_summary(audit, references, datasets, aci_test, judgments):
             "time": times,
             "closest_cost_method": closest,
             "rq1": contrasts,
+            "rq1_vs_direct": simultaneous(qc, scaling),
             "rq2_quality": paired,
             "rq2_resources": resources,
             "rq2_median_latency": median_latency_effects,
@@ -389,11 +420,12 @@ def agreement(qc, configs, judgments):
     paths = {name: DATA / filename for name, filename in JUDGMENT_FILES.items()}
     labels = {
         judge: {
-            (row["repeat"], row["example_id"], key(row, "model_under_test")): {
+            (row["example_id"], key(row, "model_under_test")): {
                 kind: {entry[f"{kind}_id"]: entry["label"] for entry in row[f"{kind}_labels"]}
                 for kind in ("claim", "fact")
             }
             for row in jsonl(path)
+            if row["repeat"] == 1
         }
         for judge, path in paths.items()
     }
@@ -429,9 +461,9 @@ def agreement(qc, configs, judgments):
             "labels": int(counts.sum()),
         }
 
-    def score_matrix(judge, repeat, cohort, metric, selected=configs):
+    def score_matrix(judge, cohort, metric, selected=configs):
         return np.array(
-            [[judgments[(judge, repeat, i, cfg)][metric] for cfg in selected] for i in cohort.ids]
+            [[judgments[(judge, i, cfg)][metric] for cfg in selected] for i in cohort.ids]
         )
 
     def score_rho(left, right, cohort):
@@ -446,17 +478,14 @@ def agreement(qc, configs, judgments):
         draws = np.array([estimator(left[g], right[g]) for g in indexes])
         return interval(point, draws)
 
-    base = {
-        j: {(i, c): r for (rep, i, c), r in rows.items() if rep == 1} for j, rows in labels.items()
-    }
     pairs = {}
     for a, b in it.combinations(JUDGES.values(), 2):
         row = {
-            kind: agreements(matrices(base[a], base[b], qc, kind), qc) for kind in ("claim", "fact")
+            kind: agreements(matrices(labels[a], labels[b], qc, kind), qc)
+            for kind in ("claim", "fact")
         }
         row["scores"] = {
-            m: score_rho(score_matrix(a, 1, qc, m), score_matrix(b, 1, qc, m), qc)
-            for m in ENDPOINTS
+            m: score_rho(score_matrix(a, qc, m), score_matrix(b, qc, m), qc) for m in ENDPOINTS
         }
         row["ranks"] = {}
         for model, mode in (
@@ -467,36 +496,14 @@ def agreement(qc, configs, judgments):
             selected = [condition(model, method, mode) for method in METHODS]
             row["ranks"][f"{model}|{mode}"] = {}
             for m in ENDPOINTS:
-                x, y = (score_matrix(j, 1, qc, m, selected) for j in (a, b))
+                x, y = (score_matrix(j, qc, m, selected) for j in (a, b))
                 draws = rho(qc.sampled(x)[:RANK_BOOT], qc.sampled(y)[:RANK_BOOT])
                 row["ranks"][f"{model}|{mode}"][m] = interval(
                     rho(qc.actual(x), qc.actual(y)), draws
                 )
         pairs[f"{a}/{b}"] = row
 
-    repeats = {}
-    for judge, records in labels.items():
-        second = {(i, c): r for (rep, i, c), r in records.items() if rep == 2}
-        ids = {i for i, _ in second}
-        rc = Cohort(
-            {
-                i: DATASETS[g]
-                for g, ix in enumerate(qc.groups)
-                for k in ix
-                if (i := qc.ids[k]) in ids
-            },
-            draws=RANK_BOOT,
-        )
-        assert len(ids) == 5 and len(second) == 85
-        repeats[judge] = {
-            kind: agreements(matrices(base[judge], second, rc, kind), rc)
-            for kind in ("claim", "fact")
-        }
-        repeats[judge]["scores"] = {
-            m: score_rho(score_matrix(judge, 1, rc, m), score_matrix(judge, 2, rc, m), rc)
-            for m in ENDPOINTS
-        }
-    return {"pairs": pairs, "repeats": repeats, "rank_resamples": RANK_BOOT}
+    return {"pairs": pairs, "rank_resamples": RANK_BOOT}
 
 
 def save(fig, name):
@@ -511,6 +518,66 @@ def label_effect_directions(ax, negative, positive):
     ax.set_xlim(min(left, -2 * right / 3), max(right, -2 * left / 3))
     ax.text(0.02, 1.02, f"← {negative}", transform=ax.transAxes, fontsize=9.5)
     ax.text(0.98, 1.02, f"{positive} →", transform=ax.transAxes, ha="right", fontsize=9.5)
+
+
+def scaling_figure(contrasts):
+    fig, axes = plt.subplots(
+        2, 2, sharex=True, sharey="col", figsize=(6.29, 3.22), layout="constrained"
+    )
+    x = np.arange(4)
+    bounds = (-0.16, 3.16)
+    band_color, refine_color = "#e4e7eb", "#333333"
+
+    for row, (model, color, marker) in enumerate(
+        zip(FAMILIES, (BLUE, ORANGE), ("o", "s"), strict=True)
+    ):
+        for col, (metric, title) in enumerate(
+            zip(
+                ENDPOINTS,
+                ("Unsupported claim rate\n(lower is better)", "Completeness\n(higher is better)"),
+                strict=True,
+            )
+        ):
+            ax = axes[row, col]
+            point, lo, hi = contrasts[f"{model}|refinement|{metric}"]["simultaneous"]
+            selection = np.array(
+                [contrasts[f"{model}|{method}|{metric}"]["simultaneous"] for method in METHODS[2:]]
+            )
+            ax.axhspan(lo, hi, color=band_color, lw=0)
+            ax.axhline(0, color="0.61", lw=0.7)
+            ax.axhline(point, color=refine_color, lw=1.5, ls=":")
+            ax.plot(x, np.r_[0, selection[:, 0]], color=color, marker=marker, ms=4.3, lw=1.45)
+            ax.errorbar(
+                x[1:],
+                selection[:, 0],
+                yerr=[selection[:, 0] - selection[:, 1], selection[:, 2] - selection[:, 0]],
+                fmt="none",
+                ecolor=color,
+                elinewidth=1.0,
+                capsize=2.5,
+            )
+            ax.set(xlim=bounds, xticks=x, xticklabels=(1, 2, 4, 8))
+            ax.yaxis.set_major_locator(MaxNLocator(nbins=4, integer=True))
+            ax.set_axisbelow(True)
+            ax.grid(axis="y", color="0.88", lw=0.55)
+            if row == 0:
+                ax.set_title(title, fontsize=10.6)
+            if col == 0:
+                ax.set_ylabel(model, fontsize=10.4)
+
+    fig.supxlabel("Drafts available for selection", fontsize=10.5)
+    fig.supylabel("Change from one draft (percentage points)", fontsize=10.5)
+    fig.legend(
+        handles=[
+            Line2D([], [], color=GREY, marker="o", lw=1.45, ms=4.2, label="Draft selection"),
+            Line2D([], [], color=refine_color, ls=":", lw=1.5, label="One revision"),
+            Patch(facecolor=band_color, edgecolor="none", label="Revision 95% interval"),
+        ],
+        frameon=False,
+        loc="outside upper center",
+        ncol=3,
+    )
+    save(fig, "scaling_effects")
 
 
 def figures(s):
@@ -561,7 +628,7 @@ def figures(s):
             )
         ax.set(
             title=title,
-            xlabel="Cost (mUSD)",
+            xlabel="USD per 1,000 notes",
             ylabel="F1 (%)" if metric == "entity_f1" else "Rate (%)",
         )
         ax.grid(axis="y", color="0.87", lw=0.6)
@@ -570,64 +637,16 @@ def figures(s):
     )
     save(fig, "cost_quality")
 
-    fig, axes = plt.subplots(1, 2, sharey=True, figsize=(6.29, 3.21), layout="constrained")
-    labels = [
-        "Refine − direct",
-        "BoN-2 − direct",
-        "BoN-4 − BoN-2",
-        "BoN-8 − BoN-4",
-        "Refine − closest",
-    ]
-    codes = ["Refine vs. direct", "1 to 2", "2 to 4", "4 to 8", "Refine vs. closest"]
-    for ax, metric, (title, negative, positive) in zip(
-        axes,
-        ENDPOINTS,
-        (
-            ("Unsupported claim rate", "Lower rate", "Higher rate"),
-            ("Completeness", "Less complete", "More complete"),
-        ),
-        strict=True,
-    ):
-        for offset, model, color, marker in (
-            (-0.12, FAMILIES[0], BLUE, "o"),
-            (0.12, FAMILIES[1], ORANGE, "s"),
-        ):
-            arr = np.array(
-                [s["rq1"]["DeepSeek"][f"{model}|{c}|{metric}"]["simultaneous"] for c in codes]
-            )
-            ax.errorbar(
-                arr[:, 0],
-                np.arange(len(codes)) + offset,
-                xerr=[arr[:, 0] - arr[:, 1], arr[:, 2] - arr[:, 0]],
-                color=color,
-                marker=marker,
-                ms=4.8,
-                linestyle="none",
-                capsize=2.6,
-                label=model,
-            )
-        ax.set(
-            xlabel="Change (percentage points)",
-            yticks=range(len(codes)),
-            yticklabels=labels,
-        )
-        ax.set_title(title, pad=17)
-        label_effect_directions(ax, negative, positive)
-        ax.grid(axis="x", color="0.89", lw=0.6)
-    axes[0].invert_yaxis()
-    fig.legend(
-        *axes[0].get_legend_handles_labels(), frameon=False, loc="outside upper center", ncol=2
-    )
-    save(fig, "scaling_effects")
+    scaling_figure(s["rq1_vs_direct"])
 
     fig, (ax, bx) = plt.subplots(1, 2, sharey=True, figsize=(6.29, 2.52), layout="constrained")
     for metric, axis, title, xlabel, negative, positive in (
-        ("latency", ax, "Mean method latency", "EAGLE minus standard (s)", "Faster", "Slower"),
+        ("latency", ax, "Mean method latency", "EAGLE-3 minus standard (s)", "Faster", "Slower"),
         (
             "cost|1.0",
             bx,
-            "Mean cost per note",
-            "EAGLE minus standard (mUSD)",
+            "Mean cost per 1,000 notes",
+            "EAGLE-3 minus standard (USD)",
             "Lower cost",
             "Higher cost",
         ),
@@ -659,32 +678,36 @@ def tables(s, configs, per_dataset):
         d = s["judge"][k]
         label = LABELS[METHODS.index(method)]
         contents.append(
-            (
+            [
                 model,
-                "EAGLE" if mode == "eagle3" else "Std.",
+                "EAGLE-3" if mode == "eagle3" else "Standard",
                 label,
-                *[f"{100 * ref[k][m][0]:.1f}" for m in REFERENCES],
+                *[f"{100 * ref[k][m][0]:.1f}" for m in ("rougeL", "bertscore_f1", "entity_f1")],
                 *[f"{100 * d[j][m][0]:.1f}" for j in JUDGES.values() for m in ENDPOINTS],
-            )
+            ]
         )
+    bold_best_estimates(contents, 3, (max, max, max, min, max, min, max))
     table(
         "conditions",
-        "lll" + "r" * 9,
+        "lll" + "r" * 7,
         [
             "Model",
             "Decode",
             "Method",
-            "R-1",
-            "R-2",
-            "R-L",
-            "BERT",
-            "Ent.",
-            "D U",
-            "D C",
-            "G U",
-            "G C",
+            "ROUGE-L",
+            "BERTScore",
+            "Entity F1",
+            "Unsup.",
+            "Comp.",
+            "Unsup.",
+            "Comp.",
         ],
         contents,
+        (
+            r"& & & \multicolumn{3}{c}{Reference Scores} & \multicolumn{2}{c}{DeepSeek}"
+            r" & \multicolumn{2}{c}{GPT-6 Luna} \\",
+            r"\cmidrule(lr){4-6}\cmidrule(lr){7-8}\cmidrule(lr){9-10}",
+        ),
     )
     loads = []
     for m, label in zip(METHODS, LABELS, strict=True):
@@ -692,12 +715,13 @@ def tables(s, configs, per_dataset):
             s["time"][symbol(condition("Qwen3-4B", m, mode))] for mode in ("standard", "eagle3")
         )
         loads.append(
-            (
+            [
                 label,
                 *[f"{x:.2f}" for x in (*std, *eagle)],
                 format_interval(s["rq2_median_latency"][m]),
-            )
+            ]
         )
+    bold_best_estimates(loads, 1, (min,) * 7)
     table(
         "latency",
         "lrrrrrrr",
@@ -747,16 +771,6 @@ def tables(s, configs, per_dataset):
         ],
         rows,
     )
-    extra = []
-    for j, pairs in s["agreement"]["repeats"].items():
-        extra.append(
-            (
-                j,
-                *[format_interval(pairs[k]["agreement"], 1, 100) for k in ("claim", "fact")],
-                *[format_interval(pairs["scores"][m]) for m in ENDPOINTS],
-            )
-        )
-    table("repeat", "lrrrr", ["Judge", "Claims", "Facts", r"U $\rho$", r"C $\rho$"], extra)
     rank_rows = []
     for pair, data in s["agreement"]["pairs"].items():
         for model, ranks in data["ranks"].items():
