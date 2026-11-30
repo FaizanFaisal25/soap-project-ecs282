@@ -34,7 +34,7 @@ from soap_data.providers import load_api_keys
 from soap_data.rq1 import run_rq1
 from soap_data.telemetry import RequestLog, configure_endpoint_limit, utc_now
 
-OUT = ROOT / "data/runs/qwen4_decoding_study_v1"
+OUT = ROOT / "data/runs/qwen4_decoding_study_c16_v1"
 PROCESSED = ROOT / "data/processed/v1"
 INPUTS = PROCESSED / "evaluation_inputs.jsonl"
 METADATA = PROCESSED / "metadata.jsonl"
