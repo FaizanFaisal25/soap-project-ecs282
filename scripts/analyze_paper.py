@@ -37,10 +37,12 @@ DATASETS = ("aci_bench", "primock57", "omi_health")
 JUDGES = {
     "deepseek/deepseek-v4.1-flash-1017": "DeepSeek",
     "gpt-6-luna": "Luna",
+    "meta-llama/llama-3.3-70b-instruct": "Llama",
 }
 JUDGMENT_FILES = {
     "DeepSeek": "deepseek.study_judgments.jsonl",
     "Luna": "gpt.study_judgments.jsonl",
+    "Llama": "llama.study_judgments.jsonl",
 }
 ENDPOINTS = ("unsupported_claim_rate", "completeness")
 REFERENCES = ("rouge1", "rouge2", "rougeL", "bertscore_f1", "entity_f1")
