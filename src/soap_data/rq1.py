@@ -655,6 +655,7 @@ def run_rq1(
     n_values: list[int] | None = None,
     budget_file: Path | None = None,
     concurrency: int = DEFAULT_CONCURRENCY,
+    hosted_auxiliary_concurrency: int | None = None,
     limit: int | None = None,
     max_tokens: int = DEFAULT_MAX_TOKENS,
     temperature: float = DEFAULT_TEMPERATURE,
@@ -678,6 +679,11 @@ def run_rq1(
         raise ValueError("Partition must be development or evaluation")
     if not 1 <= concurrency <= MAX_CONCURRENCY:
         raise ValueError(f"Concurrency must be between 1 and {MAX_CONCURRENCY}")
+    if hosted_auxiliary_concurrency is not None and (
+        type(hosted_auxiliary_concurrency) is not int
+        or not 1 <= hosted_auxiliary_concurrency <= MAX_CONCURRENCY
+    ):
+        raise ValueError(f"Hosted auxiliary concurrency must be between 1 and {MAX_CONCURRENCY}")
     if limit is not None and (limit < 1 or partition == "evaluation"):
         raise ValueError("--limit is for development smoke runs; evaluation must cover all inputs")
     if max_tokens < 1 or gpu_hour_usd < 0:
@@ -827,6 +833,14 @@ def run_rq1(
                 "Proposal RQ1 evaluation requires hosted GPT-6 Luna for feedback and reranking"
             )
     auxiliary_key_env = "VLLM_API_KEY" if auxiliary_is_local else auxiliary_api_key_env
+    auxiliary_concurrency = (
+        concurrency if auxiliary_is_local else hosted_auxiliary_concurrency or concurrency
+    )
+    auxiliary_concurrency_settings = (
+        {"hosted_auxiliary_concurrency": auxiliary_concurrency}
+        if auxiliary_concurrency != concurrency
+        else {}
+    )
     by_id: dict[str, dict[str, Any]] = {}
     for row in inputs:
         conversation = row.get("conversation", {}).get("raw_text")
@@ -869,6 +883,7 @@ def run_rq1(
             "max_tokens": max_tokens,
             "seed": seed,
             "concurrency": concurrency,
+            **auxiliary_concurrency_settings,
             "gpu_index": gpu_index,
             "gpu_hour_usd": gpu_hour_usd,
             "auxiliary_input_usd_per_million": auxiliary_input_usd_per_million,
@@ -915,6 +930,7 @@ def run_rq1(
             "max_tokens": max_tokens,
             "seed": seed,
             "concurrency": concurrency,
+            **auxiliary_concurrency_settings,
             "gpu_index": gpu_index,
             "gpu_hour_usd": gpu_hour_usd,
             "max_model_len": max_model_len,
@@ -1065,7 +1081,7 @@ def run_rq1(
                 "refinement_feedback",
                 ids,
                 request_feedback,
-                concurrency=concurrency,
+                concurrency=auxiliary_concurrency,
                 gpu_index=gpu_index if auxiliary_is_local else None,
                 request_log=request_log,
             )
@@ -1163,7 +1179,7 @@ def run_rq1(
                     f"best_of_n_rerank_n{n}",
                     ids,
                     rerank,
-                    concurrency=concurrency,
+                    concurrency=auxiliary_concurrency,
                     gpu_index=gpu_index if auxiliary_is_local else None,
                     request_log=request_log,
                 )
@@ -1368,6 +1384,7 @@ def run_rq1(
             "budget_file_sha256": sha256_file(budget_file) if budget_file else None,
             "sampling": {"temperature": temperature, "max_tokens": max_tokens, "seed": seed},
             "concurrency": concurrency,
+            **auxiliary_concurrency_settings,
             "gpu_hour_usd": gpu_hour_usd,
             "auxiliary_input_usd_per_million": auxiliary_input_usd_per_million,
             "auxiliary_output_usd_per_million": auxiliary_output_usd_per_million,

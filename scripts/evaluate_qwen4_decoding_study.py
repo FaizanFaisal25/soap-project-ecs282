@@ -1,4 +1,4 @@
-"""Evaluate the paired Qwen3-4B runs and report all 17 study conditions."""
+"""Evaluate the paired Qwen3-4B runs with Luna and DeepSeek."""
 
 from __future__ import annotations
 
@@ -12,7 +12,17 @@ import statistics
 import time
 from datetime import datetime, timezone
 
-from run_qwen4_decoding_study import AUX_URL, INPUTS, METADATA, MODEL, MODES, OUT, PROCESSED, ROOT
+from run_qwen4_decoding_study import (
+    AUX_URL,
+    BASELINE,
+    INPUTS,
+    METADATA,
+    MODEL,
+    MODES,
+    OUT,
+    PROCESSED,
+    ROOT,
+)
 
 from soap_data.evaluation import (
     _bootstrap_macro_difference,
@@ -31,7 +41,9 @@ PRIOR = ROOT / "data/evaluations/standard_judges_v1"
 PRIOR_RUN = ROOT / "data/runs/rq1_v5_c64"
 EVAL = OUT / "evaluation"
 SUBSET = PROCESSED / "judge_subset_ids.json"
-REPEATS = PRIOR / "repeat_subset.json"
+JUDGES = ("gpt", "deepseek")
+NEW_JUDGMENTS_PER_JUDGE = 500
+STUDY_JUDGMENTS_PER_JUDGE = 850
 RATES = (0.5, 1.0, 2.0)
 RESAMPLES = 2000
 SEED = 282
@@ -54,10 +66,8 @@ def status():
             f"{job['unresolved_failures']} unresolved, stage {job['stage']}"
         )
     for name, operation, target in (
-        ("extraction", "claims", 500),
-        ("gpt", "judging", 550),
-        ("deepseek", "judging", 550),
-        ("llama", "judging", 550),
+        ("extraction", "claims", NEW_JUDGMENTS_PER_JUDGE),
+        *((name, "judging", NEW_JUDGMENTS_PER_JUDGE) for name in JUDGES),
     ):
         job = JournalProgress(EVAL / name / f"{operation}.requests.jsonl", target).read(now)
         print(
@@ -118,7 +128,7 @@ def retry_hosted(function, **kwargs):
                         "code=502",
                         "code=503",
                         "code=504",
-                    "Chat response omitted token usage",
+                        "Chat response omitted token usage",
                     )
                 )
                 or message.startswith(
@@ -178,7 +188,7 @@ def judge_new_notes(paths):
             "api_output_usd_per_million": profile["output_usd_per_million"],
         }
 
-    stage("extracting claims", target=500)
+    stage("extracting claims", target=NEW_JUDGMENTS_PER_JUDGE)
     extraction = retry_hosted(
         run_local_judging,
         **common,
@@ -195,7 +205,7 @@ def judge_new_notes(paths):
     evidence_hash = stable_hash(evidence)
     if (
         evidence["facts_by_example_id"] != prior_evidence["facts_by_example_id"]
-        or len(evidence["claims_by_candidate_id"]) != 500
+        or len(evidence["claims_by_candidate_id"]) != NEW_JUDGMENTS_PER_JUDGE
     ):
         raise ValueError("New shared evidence does not match the frozen fact lists and note count")
 
@@ -207,44 +217,37 @@ def judge_new_notes(paths):
                 run_local_judging,
                 **common,
                 **options(name),
-                concurrency=32 if name == "llama" else 64,
-                repeats=2,
-                repeat_subset_path=REPEATS,
+                concurrency=64,
                 checkpoint_dir=EVAL / name,
                 output_path=output,
             )
             write_json(summary_path, summary)
         rows = read_jsonl(output)
-        if len(rows) != 550 or any(r["evidence_sha256"] != evidence_hash for r in rows):
+        if len(rows) != NEW_JUDGMENTS_PER_JUDGE or any(
+            r["evidence_sha256"] != evidence_hash or r["repeat"] != 1 for r in rows
+        ):
             raise ValueError(f"Invalid new judgments for {name}")
         return rows
 
-    stage("judging", target_per_judge=550)
-    names = ("gpt", "deepseek", "llama")
-    with concurrent.futures.ThreadPoolExecutor(max_workers=3) as workers:
-        current = dict(zip(names, workers.map(judge, names), strict=True))
+    stage("judging", judges=list(JUDGES), target_per_judge=NEW_JUDGMENTS_PER_JUDGE)
+    with concurrent.futures.ThreadPoolExecutor(max_workers=len(JUDGES)) as workers:
+        current = dict(zip(JUDGES, workers.map(judge, JUDGES), strict=True))
     merged = []
-    bases = []
-    for name in names:
+    for name in JUDGES:
         prior = [
             r
             for r in read_jsonl(PRIOR / f"{name}.judgments.jsonl")
-            if r["model_under_test"] != MODEL
+            if r["model_under_test"] != MODEL and r["repeat"] == 1
         ]
         rows = prior + current[name]
-        base = [r for r in rows if r["repeat"] == 1]
-        if len(prior) != 385 or len(rows) != 935 or len(base) != 850:
+        if len(rows) != STUDY_JUDGMENTS_PER_JUDGE:
             raise ValueError(f"Unexpected combined study coverage for {name}")
         out = EVAL / f"{name}.study_judgments.jsonl"
         write_jsonl(out, rows)
         merged.append(out)
-        out = EVAL / f"{name}.study_base.jsonl"
-        write_jsonl(out, base)
-        bases.append(out)
-    score_judgments(
-        bases, EVAL / "base_scores.json", require_full_subset=True, judge_subset_path=SUBSET
+    return score_judgments(
+        merged, EVAL / "judge_scores.json", require_full_subset=True, judge_subset_path=SUBSET
     )
-    return score_judgments(merged, EVAL / "judge_scores.json", judge_subset_path=SUBSET)
 
 
 def references(paths):
@@ -304,6 +307,94 @@ def attempt_accounting(mode):
     return local
 
 
+def compare_loads():
+    plan = read_json(OUT / "plan.json")
+    baseline_plan = BASELINE / "plan.json"
+    if sha256_file(baseline_plan) != plan["baseline_plan_sha256"]:
+        raise ValueError("The baseline plan changed since generation")
+    runs = (BASELINE, OUT)
+    plans = (read_json(baseline_plan), plan)
+    notes = {}
+    performance = {}
+    ids = {row["example_id"] for row in read_jsonl(INPUTS)}
+    for run, settings in zip(runs, plans, strict=True):
+        load = settings["concurrency"]
+        performance[load] = {}
+        for mode in MODES:
+            path = run / mode / "notes.jsonl"
+            manifest = read_json(path.with_suffix(".jsonl.manifest.json"))
+            if sha256_file(path) != manifest["output_sha256"] or manifest["concurrency"] != load:
+                raise ValueError(f"Invalid notes for {mode} at concurrency {load}")
+            for row in read_jsonl(path):
+                key = (load, mode, row["condition"], row["example_id"])
+                if key in notes or row["status"] != "success" or row["model"] != MODEL:
+                    raise ValueError(f"Invalid note for {mode} at concurrency {load}")
+                notes[key] = row
+            performance[load][mode] = read_json(run / mode / "performance.json")["stages"]
+
+    loads = [item["concurrency"] for item in plans]
+    expected = {
+        (load, mode, method, i)
+        for load in loads
+        for mode in MODES
+        for method in plan["methods"]
+        for i in ids
+    }
+    if set(notes) != expected:
+        raise ValueError("The timing comparison does not cover matching cases and methods")
+    by_method = {}
+    for method in plan["methods"]:
+        timing = {}
+        per_case_deltas = {}
+        for load in loads:
+            timing[load] = {}
+            for mode in MODES:
+                rows = [notes[load, mode, method, i] for i in sorted(ids)]
+                times = [r["latency_seconds"] for r in rows]
+                timing[load][mode] = {
+                    "mean_seconds": statistics.mean(times),
+                    "median_seconds": statistics.median(times),
+                    "p95_seconds": _p95(times),
+                    "mean_gpu_seconds": statistics.mean(r["gpu_seconds"] for r in rows),
+                }
+            per_case_deltas[load] = [
+                {
+                    "example_id": i,
+                    "dataset": notes[load, "eagle3", method, i]["dataset"],
+                    **{
+                        metric: notes[load, "eagle3", method, i][metric]
+                        - notes[load, "standard", method, i][metric]
+                        for metric in ("latency_seconds", "gpu_seconds")
+                    },
+                }
+                for i in sorted(ids)
+            ]
+        by_method[method] = {
+            "timing": timing,
+            "change_in_eagle_minus_standard_from_64_to_16": {
+                metric: _bootstrap_macro_difference(
+                    per_case_deltas[loads[1]],
+                    per_case_deltas[loads[0]],
+                    metric=metric,
+                    resamples=RESAMPLES,
+                    seed=SEED,
+                )
+                for metric in ("latency_seconds", "gpu_seconds")
+            },
+        }
+    write_json(
+        EVAL / "concurrency_comparison.json",
+        {
+            "conversations": len(ids),
+            "concurrency_levels": loads,
+            "methods": by_method,
+            "local_stage_performance": performance,
+            "uncertainty": "Nominal intervals reflect variation across conversations in one run "
+            "per setting. They do not measure run-to-run variability.",
+        },
+    )
+
+
 def write_readable_report(plan, resources, quality, costs, performance):
     import matplotlib
 
@@ -356,12 +447,13 @@ def write_readable_report(plan, resources, quality, costs, performance):
         "# Matched Qwen3-4B decoding experiment",
         "",
         f"EAGLE-3 used {selected} speculative tokens at a 2,048-token batch budget. "
-        "Selection gave equal weight to mean and median pilot latency, each divided by its "
-        "fastest observed value. Both full runs used the same physical GPU, concurrency 64, "
-        f"temperature 0.8, and an output cap of {plan['output_cap']:,} tokens.",
+        "The depth matches the earlier concurrency-64 experiment. Both modes used "
+        f"GPU {plan['gpu']}, concurrency {plan['concurrency']}, temperature {plan['temperature']}, "
+        f"and an output cap of {plan['output_cap']:,} tokens. Hosted feedback and reranking "
+        f"kept the earlier concurrency limit of {plan['hosted_auxiliary_concurrency']}.",
         "",
         "All 17 conditions cover the 364 frozen conversations. Reference metrics cover "
-        "6,188 notes. Each judge scored the same 850 notes and 85 repeats. The report uses "
+        "6,188 notes. Luna and DeepSeek each scored the same 850 notes. The report uses "
         "the fresh matched standard Qwen3-4B run alongside the existing other-model runs.",
         "",
         "Both modes retried capped local responses with deterministic alternate seeds. "
@@ -433,7 +525,8 @@ def write_readable_report(plan, resources, quality, costs, performance):
         "",
         "[Cost and quality figure](cost_quality.png) · [Cost sensitivity and judge metrics]"
         "(cost_quality.csv) · [Latency and resource table](resources.csv) · "
-        "[Judge agreement and repeat consistency](judge_scores.json)",
+        "[Judge agreement](judge_scores.json) · "
+        "[Concurrency comparison](concurrency_comparison.json)",
     ]
     (EVAL / "README.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
@@ -457,7 +550,7 @@ def report(metrics, judgments):
         or len(metrics["condition_coverage"]) != 17
         or not metrics["proposal_reference_metric_bundle_complete"]
         or metrics["unverified_judge_score_count"] != 0
-        or judgments["judge_results"] != 2805
+        or judgments["judge_results"] != len(JUDGES) * STUDY_JUDGMENTS_PER_JUDGE
         or any(
             not all(
                 isinstance(r.get(key), (int, float)) and math.isfinite(r[key]) for key in required
@@ -544,7 +637,8 @@ def report(metrics, judgments):
         "notes": len(rows),
         "valid_judgments": judgments["judge_results"],
         "new_matched_qwen_notes": 3640,
-        "new_judgments": 1650,
+        "new_judgments": len(JUDGES) * NEW_JUDGMENTS_PER_JUDGE,
+        "concurrency": plan["concurrency"],
         "pilot_selection": plan["selection"],
         "output_cap_retry_policy": plan["output_cap_retry_policy"],
         "paired_cost_latency_eagle_minus_standard_macro": deltas,
@@ -561,6 +655,7 @@ def report(metrics, judgments):
                 "cost_quality.csv",
                 "README.md",
                 "cost_quality.png",
+                "concurrency_comparison.json",
             )
         },
         "limits": [
@@ -571,7 +666,7 @@ def report(metrics, judgments):
         ],
     }
     write_json(EVAL / "final_audit.json", {"passed": True, **report_doc})
-    stage("complete", notes=6188, conditions=17, valid_judgments=2805)
+    stage("complete", notes=6188, conditions=17, valid_judgments=judgments["judge_results"])
 
 
 def main():
@@ -586,6 +681,7 @@ def main():
     EVAL.mkdir(parents=True, exist_ok=True)
     try:
         if args.report_only:
+            compare_loads()
             report(
                 read_json(EVAL / "reference_scores.json"),
                 {
@@ -603,6 +699,7 @@ def main():
                     raise RuntimeError(f"Generation failed: {progress['error']}")
                 time.sleep(10)
         paths = prepared_notes()
+        compare_loads()
         judgments = judge_new_notes(paths)
         metrics = references(paths)
         report(metrics, judgments)

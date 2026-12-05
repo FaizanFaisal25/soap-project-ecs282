@@ -24,6 +24,9 @@ PAPER = ROOT / "final_paper"
 REPORT = ROOT / "reports/final_study"
 RUN = ROOT / "data/runs/qwen4_decoding_study_v1"
 DATA = RUN / "evaluation"
+DATA_C16 = ROOT / "data/runs/qwen4_decoding_study_c16_v1/evaluation"
+GEMINI_DATA = DATA / "gemini_flash_v1"
+LOADS = (16, 64)
 METHODS = ("direct", "refinement", "best_of_n_n2", "best_of_n_n4", "best_of_n_n8")
 LABELS = ("Direct", "Refine", "Best-of-2", "Best-of-4", "Best-of-8")
 MODELS = {
@@ -37,12 +40,12 @@ DATASETS = ("aci_bench", "primock57", "omi_health")
 JUDGES = {
     "deepseek/deepseek-v4.1-flash-1017": "DeepSeek",
     "gpt-6-luna": "Luna",
-    "meta-llama/llama-3.3-70b-instruct": "Llama",
+    "google/gemini-3.8-flash": "Gemini",
 }
 JUDGMENT_FILES = {
     "DeepSeek": "deepseek.study_judgments.jsonl",
     "Luna": "gpt.study_judgments.jsonl",
-    "Llama": "llama.study_judgments.jsonl",
+    "Gemini": "gemini_flash_v1/gemini_flash.study_judgments.jsonl",
 }
 ENDPOINTS = ("unsupported_claim_rate", "completeness")
 REFERENCES = ("rouge1", "rouge2", "rougeL", "bertscore_f1", "entity_f1")
@@ -159,14 +162,17 @@ def rho(x, y):
     )
 
 
-def load():
-    audit = read(DATA / "final_audit.json")
+def audited_results(directory):
+    audit = read(directory / "final_audit.json")
     if not audit["passed"]:
-        raise ValueError("The final study audit did not pass")
+        raise ValueError(f"The final study audit did not pass: {directory}")
     for name, digest in audit["source_sha256"].items():
-        if sha(DATA / name) != digest:
-            raise ValueError(f"Audit hash changed: {name}")
-    ref_path = DATA / "reference_scores.json.examples.jsonl"
+        if sha(directory / name) != digest:
+            raise ValueError(f"Audit hash changed: {directory / name}")
+    return audit
+
+
+def load_references(directory):
     fields = set(REFERENCES) | {
         "latency_seconds",
         "gpu_seconds",
@@ -178,7 +184,7 @@ def load():
     }
     references = {}
     datasets, aci_test = {}, set()
-    for row in jsonl(ref_path):
+    for row in jsonl(directory / "reference_scores.json.examples.jsonl"):
         i = row["example_id"]
         datasets[i] = row["dataset"]
         if "aci_bench_official_test" in row["reporting_groups"]:
@@ -188,9 +194,13 @@ def load():
         references[k] = {f: row[f] for f in fields}
     assert len(references) == 6188 and len(aci_test) == 120
     assert Counter(datasets.values()) == dict(zip(DATASETS, (207, 57, 100), strict=True))
-    score_path = DATA / "judge_scores.json.examples.jsonl"
+    return references, datasets, aci_test
+
+
+def load_judgments(directory):
     judgments = {}
-    for row in jsonl(score_path):
+    provenance = {}
+    for row in jsonl(directory / "judge_scores.json.examples.jsonl"):
         if row["judge_model"] not in JUDGES or row["repeat"] != 1:
             continue
         k = (
@@ -199,8 +209,21 @@ def load():
             key(row, "model_under_test"),
         )
         assert k not in judgments
+        hashes = (row["candidate_note_sha256"], row["input_sha256"], row["evidence_sha256"])
+        assert provenance.setdefault(k[1:], hashes) == hashes
         judgments[k] = {f: number(row[f]) for f in ENDPOINTS}
-    assert len(judgments) == len(JUDGES) * 850
+    assert len(provenance) == 850
+    return judgments
+
+
+def load():
+    audit = audited_results(DATA)
+    references, datasets, aci_test = load_references(DATA)
+    gemini = read(GEMINI_DATA / "summary.json")
+    assert gemini["ratings"] == 850
+    assert sha(DATA / JUDGMENT_FILES["Gemini"]) == gemini["judgments_sha256"]
+    judgments = load_judgments(GEMINI_DATA)
+    assert Counter(j for j, _, _ in judgments) == dict.fromkeys(JUDGES.values(), 850)
     return audit, references, datasets, aci_test, judgments
 
 
@@ -287,7 +310,7 @@ def compilation_summary(audit, references, datasets, aci_test, judgments):
                 missing += int(np.isnan(v).sum())
                 judges[keys][judge][metric] = interval(qc.actual(v), qc.sampled(v))
 
-    contrasts, closest, paired = {}, {}, {}
+    contrasts, closest = {}, {}
     comparisons = (
         ("Refine vs. direct", 1, 0),
         ("1 to 2", 2, 0),
@@ -301,7 +324,7 @@ def compilation_summary(audit, references, datasets, aci_test, judgments):
             key=lambda m: abs(np.log(cost[symbol(condition(model, m))]["1.0"] / target)),
         )
     for judge in JUDGES.values():
-        family, rq2 = {}, {}
+        family = {}
         for model in FAMILIES:
             for label, a, b in (
                 *comparisons,
@@ -315,15 +338,7 @@ def compilation_summary(audit, references, datasets, aci_test, judgments):
                         for index in (a, b)
                     )
                     family[f"{model}|{label}|{metric}"] = 100 * (first - second)
-        for method in METHODS:
-            for metric in ENDPOINTS:
-                spec, base = (
-                    values((judge,), judgments, qc.ids, condition("Qwen3-4B", method, mode), metric)
-                    for mode in ("eagle3", "standard")
-                )
-                rq2[f"{method}|{metric}"] = 100 * (spec - base)
         contrasts[judge] = simultaneous(qc, family)
-        paired[judge] = simultaneous(qc, rq2)
 
     scaling = {}
     for model, metric in it.product(FAMILIES, ENDPOINTS):
@@ -332,33 +347,6 @@ def compilation_summary(audit, references, datasets, aci_test, judgments):
             score = values(("DeepSeek",), judgments, qc.ids, condition(model, method), metric)
             scaling[f"{model}|{method}|{metric}"] = 100 * (score - base)
 
-    resources, ref_effects, median_latency_effects = {}, {}, {}
-    paired_cases = np.concatenate(eval_cohort.draws, axis=1)
-    for method in METHODS:
-        left, right = [condition("Qwen3-4B", method, mode) for mode in ("eagle3", "standard")]
-        spec, base = (
-            values((), references, eval_cohort.ids, cfg, "latency_seconds") for cfg in (left, right)
-        )
-        median_latency_effects[method] = interval(
-            np.median(spec) - np.median(base),
-            np.median(spec[paired_cases], axis=1) - np.median(base[paired_cases], axis=1),
-        )
-
-        def delta(field, multiplier=1):
-            return multiplier * (
-                values((), references, eval_cohort.ids, left, field)
-                - values((), references, eval_cohort.ids, right, field)
-            )
-
-        resources[f"{method}|latency"] = delta("latency_seconds")
-        for rate in (0.5, 1.0, 2.0):
-            resources[f"{method}|cost|{rate}"] = 1000 * (
-                delta("api_cost_usd") + delta("gpu_seconds") * rate / 3600
-            )
-        for metric in REFERENCES:
-            ref_effects[f"{method}|{metric}"] = delta(metric, 100)
-    resources = simultaneous(eval_cohort, resources)
-    ref_effects = simultaneous(eval_cohort, ref_effects)
     per_dataset = []
     for cfg in configs:
         for group in SOURCES:
@@ -392,7 +380,7 @@ def compilation_summary(audit, references, datasets, aci_test, judgments):
                 )
             per_dataset.append(item)
     with (REPORT / "by_dataset.csv").open("w", newline="", encoding="utf-8") as f:
-        writer = csv.DictWriter(f, fieldnames=list(per_dataset[0]))
+        writer = csv.DictWriter(f, fieldnames=list(per_dataset[0]), lineterminator="\n")
         writer.writeheader()
         writer.writerows(per_dataset)
     return (
@@ -406,16 +394,75 @@ def compilation_summary(audit, references, datasets, aci_test, judgments):
             "closest_cost_method": closest,
             "rq1": contrasts,
             "rq1_vs_direct": simultaneous(qc, scaling),
-            "rq2_quality": paired,
-            "rq2_resources": resources,
-            "rq2_median_latency": median_latency_effects,
-            "rq2_reference": ref_effects,
             "unavailable_base_scores": missing,
             "pilot": audit["pilot_selection"],
-            "performance": audit["performance"],
         },
         per_dataset,
     )
+
+
+def decoding_summary(audit, qc, datasets, references, judgments):
+    lower_audit = audited_results(DATA_C16)
+    assert lower_audit["concurrency"] == 16
+    earlier_plan, later_plan = (read(p.parent / "plan.json") for p in (DATA, DATA_C16))
+    assert earlier_plan["concurrency"] == 64
+    assert all(later_plan[k] == v for k, v in earlier_plan.items() if k != "concurrency")
+    assert later_plan["hosted_auxiliary_concurrency"] == 64
+    lower_refs, lower_datasets, _ = load_references(DATA_C16)
+    lower_judgments = load_judgments(DATA_C16)
+    assert lower_datasets == datasets
+    assert Counter(j for j, _, _ in lower_judgments) == {"DeepSeek": 850, "Luna": 850}
+    eval_cohort = Cohort(datasets)
+    paired_cases = np.concatenate(eval_cohort.draws, axis=1)
+    audits = {16: lower_audit, 64: audit}
+    ref = {16: lower_refs, 64: references}
+    judge = {16: lower_judgments, 64: judgments}
+    times, median_effects, resources, ref_effects = {}, {}, {}, {}
+    quality = {name: {} for name in JUDGES.values()}
+    configs = [(m, condition("Qwen3-4B", m)) for m in METHODS]
+    for load, (method, standard) in it.product(LOADS, configs):
+        eagle = condition("Qwen3-4B", method, "eagle3")
+        prefix = f"{load}|{method}"
+
+        def by_mode(metric):
+            return [
+                values((), ref[load], eval_cohort.ids, cfg, metric) for cfg in (standard, eagle)
+            ]
+
+        base, spec = by_mode("latency_seconds")
+        times[prefix] = [
+            [float(np.mean(v)), float(np.median(v)), float(np.quantile(v, 0.95))]
+            for v in (base, spec)
+        ]
+        median_effects[prefix] = interval(
+            np.median(spec) - np.median(base),
+            np.median(spec[paired_cases], axis=1) - np.median(base[paired_cases], axis=1),
+        )
+        resources[f"{prefix}|latency"] = spec - base
+        gpu0, gpu1 = by_mode("gpu_seconds")
+        api0, api1 = by_mode("api_cost_usd")
+        for rate in (0.5, 1.0, 2.0):
+            resources[f"{prefix}|cost|{rate}"] = 1000 * (api1 - api0 + (gpu1 - gpu0) * rate / 3600)
+        for metric in REFERENCES:
+            r0, r1 = by_mode(metric)
+            ref_effects[f"{prefix}|{metric}"] = 100 * (r1 - r0)
+        for name, metric in it.product(JUDGES.values(), ENDPOINTS):
+            if (name, qc.ids[0], standard) not in judge[load]:
+                continue
+            v0, v1 = (
+                values((name,), judge[load], qc.ids, cfg, metric) for cfg in (standard, eagle)
+            )
+            quality[name][f"{prefix}|{metric}"] = 100 * (v1 - v0)
+    interaction = {m: resources[f"16|{m}|latency"] - resources[f"64|{m}|latency"] for m in METHODS}
+    return {
+        "rq2_latency": times,
+        "rq2_quality": {name: simultaneous(qc, contrasts) for name, contrasts in quality.items()},
+        "rq2_resources": simultaneous(eval_cohort, resources),
+        "rq2_median_latency": median_effects,
+        "rq2_reference": simultaneous(eval_cohort, ref_effects),
+        "rq2_latency_interaction": simultaneous(eval_cohort, interaction),
+        "performance": {load: audits[load]["performance"] for load in LOADS},
+    }
 
 
 def agreement(qc, configs, judgments):
@@ -505,7 +552,26 @@ def agreement(qc, configs, judgments):
                 )
         pairs[f"{a}/{b}"] = row
 
-    return {"pairs": pairs, "rank_resamples": RANK_BOOT}
+    distributions = {}
+    score_gaps = {}
+    for judge in JUDGES.values():
+        distributions[judge] = {}
+        for metric in ENDPOINTS:
+            scores = score_matrix(judge, qc, metric)
+            distributions[judge][metric] = {
+                "equal_dataset_mean_percent": 100 * float(qc.actual(np.nanmean(scores, axis=1))),
+                "zero_scores": int(np.count_nonzero(scores == 0)),
+                "perfect_scores": int(np.count_nonzero(scores == 1)),
+            }
+    for (left, right), metric in it.product(it.combinations(JUDGES.values(), 2), ENDPOINTS):
+        diff = score_matrix(left, qc, metric) - score_matrix(right, qc, metric)
+        score_gaps[f"{left}/{right}|{metric}"] = 100 * np.nanmean(diff, axis=1)
+    return {
+        "pairs": pairs,
+        "rank_resamples": RANK_BOOT,
+        "distributions": distributions,
+        "score_gaps_percentage_points": simultaneous(qc, score_gaps),
+    }
 
 
 def save(fig, name):
@@ -641,7 +707,7 @@ def figures(s):
 
     scaling_figure(s["rq1_vs_direct"])
 
-    fig, (ax, bx) = plt.subplots(1, 2, sharey=True, figsize=(6.29, 2.52), layout="constrained")
+    fig, (ax, bx) = plt.subplots(1, 2, sharey=True, figsize=(6.29, 2.66), layout="constrained")
     for metric, axis, title, xlabel, negative, positive in (
         ("latency", ax, "Mean method latency", "EAGLE-3 minus standard (s)", "Faster", "Slower"),
         (
@@ -653,22 +719,29 @@ def figures(s):
             "Higher cost",
         ),
     ):
-        arr = np.array([s["rq2_resources"][f"{m}|{metric}"]["simultaneous"] for m in METHODS])
-        axis.errorbar(
-            arr[:, 0],
-            range(5),
-            xerr=[arr[:, 0] - arr[:, 1], arr[:, 2] - arr[:, 0]],
-            marker="o",
-            ms=4.6,
-            ls="none",
-            color=ORANGE,
-            capsize=2.5,
-        )
+        for load, (color, marker, offset) in zip(
+            LOADS, ((BLUE, "o", -0.16), (ORANGE, "s", 0.16)), strict=True
+        ):
+            arr = np.array(
+                [s["rq2_resources"][f"{load}|{m}|{metric}"]["simultaneous"] for m in METHODS]
+            )
+            axis.errorbar(
+                arr[:, 0],
+                np.arange(len(METHODS)) + offset,
+                xerr=[arr[:, 0] - arr[:, 1], arr[:, 2] - arr[:, 0]],
+                marker=marker,
+                ms=4.0,
+                ls="none",
+                color=color,
+                capsize=2,
+                label=f"{load} concurrent requests",
+            )
         axis.set(xlabel=xlabel, yticks=range(5), yticklabels=LABELS)
         axis.set_title(title, pad=17)
         label_effect_directions(axis, negative, positive)
         axis.grid(axis="x", color="0.89", lw=0.6)
     ax.invert_yaxis()
+    fig.legend(*ax.get_legend_handles_labels(), frameon=False, loc="outside upper center", ncol=2)
     save(fig, "decoding_resources")
 
 
@@ -688,10 +761,10 @@ def tables(s, configs, per_dataset):
                 *[f"{100 * d[j][m][0]:.1f}" for j in JUDGES.values() for m in ENDPOINTS],
             ]
         )
-    bold_best_estimates(contents, 3, (max, max, max, min, max, min, max))
+    bold_best_estimates(contents, 3, (max, max, max) + (min, max) * len(JUDGES))
     table(
         "conditions",
-        "lll" + "r" * 7,
+        "lll" + "r" * (3 + 2 * len(JUDGES)),
         [
             "Model",
             "Decode",
@@ -699,57 +772,61 @@ def tables(s, configs, per_dataset):
             "ROUGE-L",
             "BERTScore",
             "Entity F1",
-            "Unsup.",
-            "Comp.",
-            "Unsup.",
-            "Comp.",
-        ],
+        ]
+        + ["Unsup.", "Comp."] * len(JUDGES),
         contents,
         (
             r"& & & \multicolumn{3}{c}{Reference Scores} & \multicolumn{2}{c}{DeepSeek}"
-            r" & \multicolumn{2}{c}{GPT-6 Luna} \\",
-            r"\cmidrule(lr){4-6}\cmidrule(lr){7-8}\cmidrule(lr){9-10}",
+            r" & \multicolumn{2}{c}{GPT-6 Luna} & \multicolumn{2}{c}{Gemini} \\",
+            r"\cmidrule(lr){4-6}\cmidrule(lr){7-8}\cmidrule(lr){9-10}\cmidrule(lr){11-12}",
         ),
     )
     loads = []
-    for m, label in zip(METHODS, LABELS, strict=True):
-        std, eagle = (
-            s["time"][symbol(condition("Qwen3-4B", m, mode))] for mode in ("standard", "eagle3")
-        )
+    for method, label in zip(METHODS, LABELS, strict=True):
         loads.append(
             [
                 label,
-                *[f"{x:.2f}" for x in (*std, *eagle)],
-                format_interval(s["rq2_median_latency"][m]),
+                *[
+                    f"{x:.2f}"
+                    for load in LOADS
+                    for stats in s["rq2_latency"][f"{load}|{method}"]
+                    for x in stats
+                ],
             ]
         )
-    bold_best_estimates(loads, 1, (min,) * 7)
+    bold_best_estimates(loads, 1, (min,) * 12)
     table(
         "latency",
-        "lrrrrrrr",
-        ["Method", "Mean", "Med.", "P95", "Mean", "Med.", "P95", "Median change"],
+        "l" + "r" * 12,
+        ["Method"] + ["Mean", "Med.", "P95"] * 4,
         loads,
         (
-            r"& \multicolumn{3}{c}{Standard} & \multicolumn{3}{c}{EAGLE-3} & \\",
-            r"\cmidrule(lr){2-4}\cmidrule(lr){5-7}",
+            r"& \multicolumn{6}{c}{16 concurrent requests} "
+            r"& \multicolumn{6}{c}{64 concurrent requests} \\",
+            r"\cmidrule(lr){2-7}\cmidrule(lr){8-13}",
+            (r"& \multicolumn{3}{c}{Standard} & \multicolumn{3}{c}{EAGLE-3} " * 2) + r"\\",
+            r"\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}\cmidrule(lr){11-13}",
         ),
     )
     decoding_rows = [
         (
+            load,
             judge,
             label,
             *[
-                format_interval(contrasts[f"{method}|{metric}"]["simultaneous"])
+                format_interval(contrasts[f"{load}|{method}|{metric}"]["simultaneous"])
                 for metric in ENDPOINTS
             ],
         )
-        for judge, contrasts in s["rq2_quality"].items()
-        for method, label in zip(METHODS, LABELS, strict=True)
+        for load, (judge, contrasts), (method, label) in it.product(
+            LOADS, s["rq2_quality"].items(), zip(METHODS, LABELS, strict=True)
+        )
+        if f"{load}|{method}|completeness" in contrasts
     ]
     table(
         "decoding_quality",
-        "llrr",
-        ["Judge", "Method", "Unsupported rate", "Completeness"],
+        "rllrr",
+        ["Load", "Judge", "Method", "Unsupported rate", "Completeness"],
         decoding_rows,
     )
     rows = []
@@ -823,14 +900,18 @@ def main():
     loaded = load()
     qc, configs, summary, per_dataset = compilation_summary(*loaded)
     summary["agreement"] = agreement(qc, configs, loaded[-1])
+    audit, references, datasets, _, judgments = loaded
+    summary.update(decoding_summary(audit, qc, datasets, references, judgments))
     summary["resamples"] = BOOT
     summary["seed"] = SEED
     summary["source_hashes"] = {
-        name: sha(DATA / name)
-        for name in (
-            "reference_scores.json.examples.jsonl",
-            "judge_scores.json.examples.jsonl",
-            *JUDGMENT_FILES.values(),
+        str(path.relative_to(ROOT)): sha(path)
+        for path in (
+            DATA / "reference_scores.json.examples.jsonl",
+            DATA_C16 / "reference_scores.json.examples.jsonl",
+            DATA_C16 / "judge_scores.json.examples.jsonl",
+            GEMINI_DATA / "judge_scores.json.examples.jsonl",
+            *(DATA / name for name in JUDGMENT_FILES.values()),
         )
     }
     (REPORT / "statistics.json").write_text(json.dumps(summary, indent=2, allow_nan=False) + "\n")

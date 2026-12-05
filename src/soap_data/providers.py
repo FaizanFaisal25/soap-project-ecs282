@@ -7,9 +7,12 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 OPENROUTER_URL = "https://openrouter.ai/api/v1"
+GEMINI_FLASH_MODEL = "google/gemini-3.8-flash"
+GEMINI_FLASH_PROVIDER = "google-ai-studio"
 OPENROUTER_MODELS = {
     "deepseek/deepseek-v4.1-flash-1017": "deepinfra/fp8",
     "meta-llama/llama-3.3-70b-instruct": "DeepInfra",
+    GEMINI_FLASH_MODEL: GEMINI_FLASH_PROVIDER,
 }
 LLAMA_PROVIDER_ROUTES = ["akashml/fp8", "parasail/fp8", "coreweave/fp16"]
 
@@ -34,7 +37,9 @@ def hosted_options(base_url: str, model: str) -> dict:
     options = {"provider": provider}
     # Llama 3.3 is non-reasoning; unsupported reasoning parameters must be omitted
     # when require_parameters is true. Do not hide thinking via exclude=true.
-    if model != "meta-llama/llama-3.3-70b-instruct":
+    if model == GEMINI_FLASH_MODEL:
+        options["reasoning"] = {"effort": "low"}
+    elif model != "meta-llama/llama-3.3-70b-instruct":
         options["reasoning"] = {"enabled": False}
     return options
 

@@ -359,6 +359,7 @@ def run_configuration(
 ) -> dict[str, Any]:
     config_dir = output / config["name"]
     base_url = server["base_url"]
+    target_requests = len(prepared)
     run_configuration = {
         "purpose": "Qwen3-4B performance pilot on the frozen 64-case subset",
         "configuration": config,
@@ -397,7 +398,7 @@ def run_configuration(
         configuration=config["name"],
         gpu_index=gpu,
         base_url=base_url,
-        requested=CONCURRENCY,
+        requested=target_requests,
     )
     warmup = run_request(
         row=prepared[0]["input"],
@@ -504,11 +505,11 @@ def run_configuration(
     gpu_active = gpu.get("gpu_active_seconds")
     summary = {
         "configuration": config,
-        "status": "completed" if successful == CONCURRENCY and not errors else "failed",
+        "status": "completed" if successful == target_requests and not errors else "failed",
         "gpu_index": server["gpu"],
         "server_models": server["models"],
         "measured_request_count": successful,
-        "target_request_count": CONCURRENCY,
+        "target_request_count": target_requests,
         "warmup_request_count": 1,
         "max_client_in_flight": max_active,
         "batch_wall_seconds": elapsed,
@@ -539,7 +540,7 @@ def run_configuration(
         "output_cap_reached_count": reasons.get("length", 0),
         "gpu_measurement": gpu,
         "gpu_active_seconds_total": gpu_active,
-        "allocated_gpu_seconds_by_note": "Not allocated; requests overlap at concurrency 64.",
+        "allocated_gpu_seconds_by_note": f"Not allocated; requests overlap at concurrency {CONCURRENCY}.",
         "speculative_metrics_before": before,
         "speculative_metrics_after": after,
         "speculative_metrics_delta": counter_delta,
@@ -573,9 +574,9 @@ def run_configuration(
         )
     write_json(config_dir / "summary.json", summary)
     log.close()
-    if errors or successful != CONCURRENCY:
+    if errors or successful != target_requests:
         raise RuntimeError(
-            f"{config['name']} completed {successful}/{CONCURRENCY} measured requests "
+            f"{config['name']} completed {successful}/{target_requests} measured requests "
             f"with {len(errors)} errors; inspect {config_dir}"
         )
     progress.emit(
@@ -792,8 +793,8 @@ def main() -> None:
             "Performance pilot only; the subset is not used for prompt, judge, or quality tuning.",
             "GPU active seconds are device-level utilization integrals over each measured batch, "
             "not per-request measurements.",
-            "The 64 concurrent requests cover the frozen prompt-length distribution, not 64 "
-            "full-context requests.",
+            "The 64 cases cover the frozen prompt-length distribution and run "
+            f"with up to {CONCURRENCY} concurrent requests.",
         ],
     }
     write_json(output / "manifest.json", manifest)

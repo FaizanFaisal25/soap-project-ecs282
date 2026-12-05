@@ -143,7 +143,7 @@ def main():
     connect(ax, ((transcript_center, 145), (transcript_center, 154)), arrow=True)
     panel(ax, 4, 154, 184, 84, "#F3F7FA", "#A8BECB")
     text(ax, reference_center, 159, "Reference scoring", 11, BLUE, bold=True)
-    text(ax, reference_center, 173, "364 conversations · 6,188 notes", 8.7, INK, bold=True)
+    text(ax, reference_center, 173, "364 conversations · 9,828 notes", 8.7, INK, bold=True)
     text(ax, reference_center, 185, "Compare each note with its\npaired reference note.", 9.2)
     ax.hlines(212, 4 + INSET, 188 - INSET, color="#A8BECB", lw=0.65, zorder=3)
     text(
@@ -152,12 +152,14 @@ def main():
 
     panel(ax, 199, 154, 251, 84, "#EDF6F3", "#8EB8AC")
     text(ax, transcript_center, 159, "Transcript scoring", 11, TEAL, bold=True)
-    text(ax, transcript_center, 173, "50 conversations · 850 notes per judge", 8.7, INK, bold=True)
+    text(ax, transcript_center, 173, "50 conversations · shared evidence", 8.7, INK, bold=True)
     text(
         ax,
         transcript_center,
-        185,
-        "Luna extracts transcript facts and note claims.\nDeepSeek and Luna label the same items.",
+        184,
+        "Luna extracts facts and claims.\n"
+        "850 main notes · DeepSeek, Luna, and Gemini\n"
+        "500 additional notes at 16 · DeepSeek and Luna",
         8.7,
     )
     ax.hlines(212, 199 + INSET, 450 - INSET, color="#8EB8AC", lw=0.65, zorder=3)
@@ -180,7 +182,7 @@ def main():
         115,
         265,
         "Qwen3-4B with standard decoding or EAGLE-3\n"
-        "Same GPU, up to 64 concurrent requests\n"
+        "Same GPU, limits of 16 and 64 concurrent requests\n"
         "Two token proposals per speculative step",
         8.4,
     )

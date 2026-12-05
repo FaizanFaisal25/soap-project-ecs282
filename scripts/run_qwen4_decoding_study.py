@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 import importlib.metadata
 import os
-import statistics
+import subprocess
 import time
 import traceback
 
@@ -35,6 +35,7 @@ from soap_data.rq1 import run_rq1
 from soap_data.telemetry import RequestLog, configure_endpoint_limit, utc_now
 
 OUT = ROOT / "data/runs/qwen4_decoding_study_c16_v1"
+BASELINE = ROOT / "data/runs/qwen4_decoding_study_v1"
 PROCESSED = ROOT / "data/processed/v1"
 INPUTS = PROCESSED / "evaluation_inputs.jsonl"
 METADATA = PROCESSED / "metadata.jsonl"
@@ -42,43 +43,6 @@ AUX_URL = "https://api.openai.com/v1"
 OUTPUT_CAP_RETRIES = 3
 MODES = ("eagle3", "standard")
 CONFIGS = {c["name"]: c for c in configurations(include_extensions=True)}
-
-
-def pilot_selection():
-    rows = []
-    for name, run in (
-        ("qwen4_spec_pilot_v1", (2, 4)),
-        ("qwen4_spec_pilot_k3_v1", (3,)),
-        ("qwen4_spec_pilot_k1_k5_v1", (1, 5)),
-    ):
-        for depth in run:
-            source = ROOT / "data/runs" / name / f"eagle3_k{depth}_b2048" / "notes.jsonl"
-            notes = read_jsonl(source)
-            times = [note["latency_seconds"] for note in notes]
-            if len(times) != 64 or any(note["finish_reason"] != "stop" for note in notes):
-                raise ValueError(f"Incomplete pilot configuration: {source.parent.name}")
-            rows.append(
-                {
-                    "depth": depth,
-                    "mean_seconds": statistics.mean(times),
-                    "median_seconds": statistics.median(times),
-                    "source": str(source.relative_to(ROOT)),
-                    "sha256": sha256_file(source),
-                }
-            )
-    minimum_mean = min(row["mean_seconds"] for row in rows)
-    minimum_median = min(row["median_seconds"] for row in rows)
-    for row in rows:
-        row["selection_score"] = (
-            row["mean_seconds"] / minimum_mean + row["median_seconds"] / minimum_median
-        ) / 2
-    winner = min(rows, key=lambda row: (row["selection_score"], row["median_seconds"]))
-    return {
-        "depth": winner["depth"],
-        "budget": 2048,
-        "pilot": sorted(rows, key=lambda r: r["depth"]),
-        "rule": "Average mean/best mean and median/best median, then prefer lower median.",
-    }
 
 
 def stage(name, **details):
@@ -158,6 +122,7 @@ def run_mode(mode, config, gpu, study):
                     gpu_index=gpu,
                     partition="evaluation",
                     concurrency=CONCURRENCY,
+                    hosted_auxiliary_concurrency=study["hosted_auxiliary_concurrency"],
                     max_tokens=MAX_TOKENS,
                     local_output_cap_retries=OUTPUT_CAP_RETRIES,
                     temperature=TEMPERATURE,
@@ -247,7 +212,9 @@ def main():
     parser.add_argument("--gpu", type=int, default=1)
     parser.add_argument("--plan-only", action="store_true")
     args = parser.parse_args()
-    selection = pilot_selection()
+    baseline_path = BASELINE / "plan.json"
+    baseline = read_json(baseline_path)
+    selection = baseline["selection"]
     configs = {
         "eagle3": CONFIGS[f"eagle3_k{selection['depth']}_b2048"],
         "standard": CONFIGS["standard_b2048"],
@@ -255,7 +222,7 @@ def main():
     study = {
         "selection": selection,
         "configs": configs,
-        "mode_order": MODES,
+        "mode_order": list(MODES),
         "gpu": args.gpu,
         "gpu_memory_utilization": GPU_MEMORY_UTILIZATION,
         "context": MAX_MODEL_LEN,
@@ -267,6 +234,8 @@ def main():
         },
         "temperature": TEMPERATURE,
         "concurrency": CONCURRENCY,
+        "hosted_auxiliary_concurrency": baseline["concurrency"],
+        "baseline_plan_sha256": sha256_file(baseline_path),
         "model_revision": MODEL_REVISION,
         "draft_revision": DRAFT_REVISION,
         "vllm_version": importlib.metadata.version("vllm"),
@@ -274,6 +243,29 @@ def main():
         "metadata_sha256": sha256_file(METADATA),
         "methods": ["direct", "refinement", "best_of_n_n2", "best_of_n_n4", "best_of_n_n8"],
     }
+    mismatches = [key for key in baseline if key != "concurrency" and study[key] != baseline[key]]
+    if mismatches:
+        raise ValueError(f"Settings differ from the full concurrency-64 comparison: {mismatches}")
+    gpu_query = subprocess.check_output(
+        [
+            "nvidia-smi",
+            "-i",
+            str(args.gpu),
+            "--query-gpu=uuid,driver_version",
+            "--format=csv,noheader",
+        ],
+        text=True,
+    )
+    gpu_uuid, driver_version = (part.strip() for part in gpu_query.strip().split(","))
+    pilot = read_json(ROOT / "data/runs/qwen4_spec_pilot_v1/manifest.json")
+    archived_gpu = next(
+        line.split(", ")
+        for line in pilot["hardware"].splitlines()
+        if line.split(",", 1)[0] == str(args.gpu)
+    )
+    if [gpu_uuid, driver_version] != [archived_gpu[1], archived_gpu[4]]:
+        raise ValueError("The GPU UUID or driver differs from the archived setup")
+    study.update(gpu_uuid=gpu_uuid, gpu_driver_version=driver_version)
     if args.plan_only:
         print(study)
         return
@@ -285,7 +277,7 @@ def main():
     load_api_keys(ROOT / ".env")
     if not os.environ.get("OPENAI_API_KEY"):
         raise ValueError("OPENAI_API_KEY is required for the authorized GPT-6 Luna stages")
-    configure_endpoint_limit(AUX_URL, CONCURRENCY)
+    configure_endpoint_limit(AUX_URL, study["hosted_auxiliary_concurrency"])
     try:
         for mode in MODES:
             run_mode(mode, configs[mode], args.gpu, study)

@@ -31,7 +31,7 @@ python -m pip install -e '.[inference,evaluation]'
 | Matched-run scoring and audit | [Decoding study evaluator](scripts/evaluate_qwen4_decoding_study.py) |
 | Paper estimates, tables, and plots | [Analysis instructions](reports/final_study/README.md) |
 
-The final analysis uses 6,188 notes across 17 conditions for reference scoring. For judge-based quality and agreement, it uses one rating per note from each of DeepSeek and GPT-6 Luna on the same 850 notes.
+The main evaluation uses 6,188 notes across 17 conditions. DeepSeek, GPT-6 Luna, and Gemini 3.8 Flash each rate the same 850 notes for quality and agreement. The matched Qwen3-4B comparison at 16 concurrent requests adds 3,640 notes, with DeepSeek and Luna ratings on the same 500 of them.
 
 With the frozen data and server environment in place, the matched runner provides an offline planning option. The evaluator provides read-only progress.
 

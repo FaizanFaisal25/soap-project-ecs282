@@ -26,7 +26,7 @@ from .generation import (
 )
 from .io import read_json, read_jsonl, sha256_file, stable_hash, write_json, write_jsonl
 from .prompt_context import CLINICAL_TASK_CONTEXT
-from .providers import hosted_options, is_openrouter, validate_reasoning_off
+from .providers import GEMINI_FLASH_MODEL, hosted_options, is_openrouter, validate_reasoning_off
 from .runtime import completion_limit_field, token_usage, validate_number
 from .telemetry import RequestLog, current_context, request_chat, request_context, utc_now
 
@@ -217,7 +217,14 @@ def _chat(
                 "telemetry": response.get("_telemetry"),
             }
         )
-    validate_reasoning_off(response, base_url)
+    if model == GEMINI_FLASH_MODEL and is_openrouter(base_url):
+        if response.get("model") != model or response.get("provider") != "Google AI Studio":
+            raise ValueError("Gemini judge response came from a different model or provider")
+        finish = (response.get("choices") or [{}])[0].get("finish_reason")
+        if finish != "stop":
+            raise ValueError(f"Judge did not return a complete response (finish_reason={finish})")
+    else:
+        validate_reasoning_off(response, base_url)
     usage = token_usage(response.get("usage"))
     return _message_text(response)[0], usage
 
@@ -331,26 +338,30 @@ def _validate_labels(
     return {"claim_labels": claim_labels, "fact_labels": fact_labels}
 
 
-def _label_schema(facts: list[dict], claims: list[dict]) -> dict:
+def _label_schema(facts: list[dict], claims: list[dict], *, compact: bool = False) -> dict:
     properties = {}
     for name, rows, key, labels in (
         ("claim_labels", claims, "claim_id", JUDGE_CLAIM_LABELS),
         ("fact_labels", facts, "fact_id", JUDGE_FACT_LABELS),
     ):
-        properties[name] = {
+        item_id = {"type": "string"}
+        array = {
             "type": "array",
-            "minItems": len(rows),
-            "maxItems": len(rows),
             "items": {
                 "type": "object",
                 "additionalProperties": False,
                 "required": [key, "label"],
                 "properties": {
-                    key: {"type": "string", **({"enum": [r[key] for r in rows]} if rows else {})},
+                    key: item_id,
                     "label": {"type": "string", "enum": sorted(labels)},
                 },
             },
         }
+        if not compact:
+            array.update(minItems=len(rows), maxItems=len(rows))
+            if rows:
+                item_id["enum"] = [r[key] for r in rows]
+        properties[name] = array
     return {
         "type": "object",
         "additionalProperties": False,
@@ -456,6 +467,7 @@ def run_local_judging(
     max_tokens: int = 4096,
     import_judgments_path: Path | None = None,
     reuse_conversation_facts_path: Path | None = None,
+    allow_evidence_superset: bool = False,
 ) -> dict[str, Any]:
     """Run the shared rubric locally or on a hosted endpoint after explicit clearance.
 
@@ -647,18 +659,23 @@ def run_local_judging(
         expected_hashes = {
             row["_claim_key"]: stable_hash(row["generated_note"]) for row in candidates
         }
-        if evidence.get("candidate_note_sha256") != expected_hashes:
-            raise ValueError("Shared evidence candidate note hashes do not match current notes")
         facts_by_id = evidence.get("facts_by_example_id")
         claims_by_candidate = evidence.get("claims_by_candidate_id")
         if not isinstance(facts_by_id, dict) or not isinstance(claims_by_candidate, dict):
             raise ValueError("Shared evidence is missing fact or claim lists")
-        if facts_by_id.keys() != set(active_ids) or claims_by_candidate.keys() != set(
-            expected_hashes
+        saved_hashes = evidence.get("candidate_note_sha256")
+        if (
+            facts_by_id.keys() != set(active_ids)
+            or not isinstance(saved_hashes, dict)
+            or claims_by_candidate.keys() != saved_hashes.keys()
         ):
             raise ValueError(
                 "Shared evidence does not contain all current conversation facts/claims"
             )
+        if allow_evidence_superset:
+            saved_hashes = {key: saved_hashes.get(key) for key in expected_hashes}
+        if saved_hashes != expected_hashes:
+            raise ValueError("Shared evidence candidate note hashes do not match current notes")
         if extractor_model and evidence.get("extractor_model") != extractor_model:
             raise ValueError("Shared evidence was prepared with a different extractor model")
         for example_id, facts_record in facts_by_id.items():
@@ -868,6 +885,9 @@ def run_local_judging(
             "candidate_claims": claims,
         }
         response_metadata = {}
+        # Gemini can reject large ID enums and fixed-length arrays. The result
+        # validator checks the exact expected IDs and allowed labels below.
+        compact = not local and is_openrouter(base_url) and model == GEMINI_FLASH_MODEL
         response_text, judge_usage = _chat(
             base_url=base_url,
             model=model,
@@ -876,7 +896,9 @@ def run_local_judging(
             timeout=timeout,
             max_tokens=max_tokens,
             response_metadata=response_metadata,
-            response_schema=_label_schema(facts, claims) if checkpoint_dir is not None else None,
+            response_schema=_label_schema(facts, claims, compact=compact)
+            if checkpoint_dir is not None or compact
+            else None,
             local=local,
             api_key_env=api_key_env,
         )
